@@ -71,10 +71,7 @@ import androidx.core.content.FileProvider
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.preference.PreferenceManager
 import android.widget.Toast
-import com.winlator.cmod.core.UpstreamUpdates
-import com.winlator.cmod.core.ActionsUpdateService
 import com.winlator.cmod.widget.LogView
-import kotlinx.coroutines.CancellationException
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -216,56 +213,6 @@ private fun SettingsScreen(
     val configuration = LocalConfiguration.current
     val landscape = configuration.screenWidthDp > configuration.screenHeightDp
     val activity = context as? MainActivity
-    var updateNotice by remember { mutableStateOf<UpstreamUpdates.AvailableUpdate?>(null) }
-    var openedUpdater by remember { mutableStateOf(false) }
-    val settingsOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(activity, settingsOwner) {
-        val host = activity ?: return@LaunchedEffect
-        settingsOwner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
-            openedUpdater = false
-            kotlinx.coroutines.delay(150)
-            if (ActionsUpdateService.state.value.active) return@repeatOnLifecycle
-            val development = PreferenceManager.getDefaultSharedPreferences(host)
-                .getBoolean("app_update_development", false)
-            try {
-                val available = UpstreamUpdates.available(host, development)
-                val prefs = PreferenceManager.getDefaultSharedPreferences(host)
-                if (available != null && !openedUpdater && !host.isFinishing && !host.isDestroyed &&
-                    !ActionsUpdateService.state.value.active &&
-                    ActionsUpdateService.state.value.update?.key != available.key &&
-                    prefs.getString("app_update_notice_key", "") != available.key) {
-                    updateNotice = available
-                    prefs.edit().putString("app_update_notice_key", available.key).apply()
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                // Settings stays usable offline or when the update endpoint is unavailable.
-            }
-        }
-    }
-    updateNotice?.let { available ->
-        AlertDialog(
-            onDismissRequest = { updateNotice = null },
-            icon = { Icon(Icons.Outlined.Download, contentDescription = null) },
-            title = { Text("Update available") },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(available.title, style = MaterialTheme.typography.titleMedium)
-                    Text(available.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (available.downloadSize > 0) Text(UpstreamUpdates.sizeText(available.downloadSize), style = MaterialTheme.typography.titleLarge)
-                }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    updateNotice = null
-                    openedUpdater = true
-                    activity?.let { UpstreamUpdates.show(it, onDismiss = {}, initial = available) }
-                }) { Text("View update") }
-            },
-            dismissButton = { TextButton(onClick = { updateNotice = null }) { Text("Later") } }
-        )
-    }
     val storage = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.data?.getStringExtra("storage_action") == "containers") activity?.navigateToMainDestination(R.id.main_menu_containers)
     }
@@ -483,10 +430,13 @@ private fun SettingsScreen(
             item("about-title") { SectionTitle(uiStr(R.string.ui_about)) }
             item("about-group") {
                 GroupCard {
-                NavigationRow(Icons.Outlined.Refresh, uiStr(R.string.ui_app_updates), uiStr(R.string.ui_check_for_upstream_updates)) {
-                    openedUpdater = true
-                    updateNotice = null
-                    activity?.let { UpstreamUpdates.show(it) }
+                NavigationRow(Icons.Outlined.Refresh, stringResource(R.string.hellion_releases), stringResource(R.string.hellion_releases_hint)) {
+                    runCatching {
+                        context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://github.com/HaruZaki-Natari/HELLION/releases")))
+                    }.onFailure {
+                        Toast.makeText(context, R.string.hellion_open_failed, Toast.LENGTH_LONG).show()
+                    }
                 }
                     GroupDivider()
                     NavigationRow(Icons.Outlined.Info, uiStr(R.string.about), null) { activity?.showAboutDialog() }

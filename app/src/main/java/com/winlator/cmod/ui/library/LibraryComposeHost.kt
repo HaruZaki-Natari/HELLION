@@ -286,6 +286,9 @@ object LibraryComposeHost {
                             )
                         }
                         Column(Modifier.fillMaxSize()) {
+                            com.winlator.cmod.hellion.HellionLibraryHeader {
+                                activity?.navigateToMainDestination(R.id.main_menu_containers)
+                            }
                             val configuration = androidx.compose.ui.platform.LocalConfiguration.current
                             if (configuration.screenWidthDp <= configuration.screenHeightDp) {
                                 SteamDownloadPanel(steam)

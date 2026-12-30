@@ -4,5 +4,5 @@
         android:width="72dp"
         android:height="72dp"
         android:gravity="center"
-        android:drawable="@drawable/winlator_mark_exact" />
+        android:drawable="@drawable/hellion_mark" />
 </layer-list>

@@ -1008,6 +1008,14 @@ private fun LazyListScope.ContainerCategoryV2(
         }
 
         "Video" -> {
+            item(key = "hellion-tuning") {
+                com.winlator.cmod.hellion.HellionTuningCard { preset ->
+                    s.screen = preset.screenSize
+                    s.boxPreset = preset.box64Preset
+                    s.fexPreset = preset.fexcorePreset
+                    s.frameGenFlowScale = preset.flowScale
+                }
+            }
             item(key = "video-0") {
                 SettingsCard {
                     com.winlator.cmod.ui.settings.ResolutionSettingRow(

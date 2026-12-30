@@ -14,3 +14,12 @@ app/src/main/assets/proton-9.0-x86_64.txz
 
 **/target/
 .kotlin/
+**/build/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.aab
+__pycache__/
+output/
+.env

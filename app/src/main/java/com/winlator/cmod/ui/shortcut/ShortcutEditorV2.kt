@@ -343,6 +343,18 @@ private class ShortcutEditorStateV2(val shortcut: Shortcut) {
 
     private fun save() = shortcut.saveData()
 
+    fun applyHellionPreset(preset: com.winlator.cmod.hellion.HellionPreset) {
+        screen = preset.screenSize
+        boxPreset = preset.box64Preset
+        fexPreset = preset.fexcorePreset
+        frameGenFlowScale = preset.flowScale
+        shortcut.putExtra("screenSize", screen)
+        shortcut.putExtra("box64Preset", boxPreset)
+        shortcut.putExtra("fexcorePreset", fexPreset)
+        shortcut.putExtra("frameGenFlowScale", frameGenFlowScale.toString())
+        save()
+    }
+
     fun extra(key: String, value: String?) {
         shortcut.putExtra(key, value)
         save()
@@ -1179,6 +1191,9 @@ private fun LazyListScope.ShortcutCategoryV2(
         }
 
         "Video" -> {
+            item(key = "hellion-tuning") {
+                com.winlator.cmod.hellion.HellionTuningCard(s::applyHellionPreset)
+            }
             item(key = "video-0") {
                 SettingsCard {
                     com.winlator.cmod.ui.settings.ResolutionSettingRow(

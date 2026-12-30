@@ -1,0 +1,154 @@
+name: HELLION Android
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['5.0']
+    tags: ['v*']
+  pull_request:
+    branches: ['5.0']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hellion-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Check HELLION profiles and resources
+        run: python3 tools/test_hellion.py
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ludashi-ci-tools
+          key: native-tools-${{ runner.os }}-${{ hashFiles('.github/scripts/prepare-native-tools.sh') }}
+      - name: Prepare verified native tools
+        run: bash .github/scripts/prepare-native-tools.sh
+      - name: Test frame generation and its disabled path
+        env:
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          python3 app/src/main/cpp/winlator/renderer/vulkan/wfg/tests/test_backend.py
+          python3 app/src/main/cpp/winlator/renderer/vulkan/wfg/tests/test_direct_output.py
+          python3 app/src/main/cpp/winlator/renderer/vulkan/wfg/tests/test_source_snapshot.py
+          python3 app/src/main/cpp/winlator/renderer/vulkan/lsfg/tests/test_disabled_path.py
+          python3 app/src/main/cpp/winlator/renderer/vulkan/lsfg/tests/test_live_enable.py
+      - name: Test native X11 with sanitizers
+        env:
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+          TMPDIR: ${{ runner.temp }}
+        run: |
+          cmake -S app/src/main/cpp/ludashix11 -B "$RUNNER_TEMP/hellion-x11" \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS='-fsanitize=address,undefined -fno-omit-frame-pointer'
+          cmake --build "$RUNNER_TEMP/hellion-x11" -j2
+          "$RUNNER_TEMP/hellion-x11/ludashix11_renderer_test"
+          python3 app/src/main/cpp/ludashix11/tests/test_frame_release.py "$RUNNER_TEMP/hellion-x11/ludashix11_host"
+          python3 app/src/main/cpp/winlator/tests/verify_critical_jni.py
+          python3 app/src/main/cpp/winlator/tests/test_fakeinput_wait.py
+
+  android-apk:
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    if: github.event_name != 'pull_request'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Install pinned Android toolchain
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;29.0.14206865' 'cmake;3.22.1'
+      - name: Restore private HELLION signing identity
+        env:
+          KEYSTORE_B64: ${{ secrets.HELLION_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.HELLION_STORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" && test -n "$STORE_PASSWORD"
+          umask 077
+          printf '%s' "$KEYSTORE_B64" | base64 --decode > "$RUNNER_TEMP/hellion.p12"
+          printf 'HELLION_KEYSTORE_PATH=%s\n' "$RUNNER_TEMP/hellion.p12" >> "$GITHUB_ENV"
+          printf 'HELLION_STORE_PASSWORD=%s\n' "$STORE_PASSWORD" >> "$GITHUB_ENV"
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ludashi-ci-tools
+          key: native-tools-${{ runner.os }}-${{ hashFiles('.github/scripts/prepare-native-tools.sh') }}
+      - name: Prepare verified native tools
+        run: bash .github/scripts/prepare-native-tools.sh
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+      - name: Verify or build native Steam launcher
+        run: bash .github/scripts/prepare-steam-launcher.sh
+      - name: Prepare pinned Gradle
+        run: bash .github/scripts/prepare-gradle.sh
+      - name: Build complete signed Android application
+        run: >-
+          bash gradlew assembleRelease --no-daemon --max-workers=2
+          -Dorg.gradle.jvmargs="-Xmx3072m -XX:MaxMetaspaceSize=1024m -Dfile.encoding=UTF-8"
+          -Pkotlin.compiler.execution.strategy=in-process
+          --no-configuration-cache --stacktrace
+      - name: Verify identity, signature and bundled native engines
+        run: |
+          set -euo pipefail
+          APK=app/build/outputs/apk/release/app-release.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
+          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging "$APK" > "$RUNNER_TEMP/badging.txt"
+          grep -q "package: name='io.hellion.gaming' versionCode='1' versionName='0.1'" "$RUNNER_TEMP/badging.txt"
+          grep -q "application-label:'HELLION'" "$RUNNER_TEMP/badging.txt"
+          unzip -l "$APK" > "$RUNNER_TEMP/entries.txt"
+          for entry in lib/arm64-v8a/libvulkan_renderer.so lib/arm64-v8a/libwinlator.so assets/imagefs.tar.zst assets/proton-11.0-7-arm64ec.tar.zst; do
+            grep -Fq "$entry" "$RUNNER_TEMP/entries.txt"
+          done
+          mkdir -p output
+          cp "$APK" output/HELLION-0.1-arm64-v8a.apk
+          cp RELEASE_NOTES.md output/RELEASE_NOTES.md
+          (cd output && sha256sum HELLION-0.1-arm64-v8a.apk > SHA256SUMS.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HELLION-0.1-arm64-v8a
+          path: output/*
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+      - name: Remove temporary signing identity
+        if: always()
+        run: rm -f "$RUNNER_TEMP/hellion.p12"
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: android-apk
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HELLION-0.1-arm64-v8a
+          path: release
+      - name: Publish tested early-access build
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: >-
+          gh release create "$TAG"
+          release/HELLION-0.1-arm64-v8a.apk release/SHA256SUMS.txt
+          --verify-tag --prerelease --title 'HELLION 0.1 — Crimson Awakening'
+          --notes-file release/RELEASE_NOTES.md

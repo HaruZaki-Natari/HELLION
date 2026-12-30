@@ -57,7 +57,7 @@ object AboutComposeDialog {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Image(icon, contentDescription = null, modifier = Modifier.size(68.dp))
-                    Text("Winlator Ludashi", style = MaterialTheme.typography.headlineSmall,
+                    Text("HELLION", style = MaterialTheme.typography.headlineSmall,
                         textAlign = TextAlign.Center)
                     Text(uiStr(R.string.version) + " " + info.versionName.orEmpty(),
                         style = MaterialTheme.typography.bodyMedium,
@@ -71,13 +71,13 @@ object AboutComposeDialog {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
                     val horizontal = maxWidth >= 260.dp && androidx.compose.ui.platform.LocalDensity.current.fontScale <= 1.2f
                     val github: @Composable (Modifier) -> Unit = { modifier ->
-                        OutlinedButton(onClick = { uri.openUri("https://github.com/StevenMXZ/Winlator-Ludashi") },
+                        OutlinedButton(onClick = { uri.openUri("https://github.com/HaruZaki-Natari/HELLION") },
                             modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                             Text("GitHub", style = MaterialTheme.typography.labelMedium)
                         }
                     }
                     val report: @Composable (Modifier) -> Unit = { modifier ->
-                        OutlinedButton(onClick = { uri.openUri("https://github.com/StevenMXZ/Winlator-Ludashi/issues") },
+                        OutlinedButton(onClick = { uri.openUri("https://github.com/HaruZaki-Natari/HELLION/issues") },
                             modifier = modifier, contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)) {
                             Text(uiStr(R.string.app_info_report_issue), style = MaterialTheme.typography.labelMedium)
                         }
@@ -91,6 +91,9 @@ object AboutComposeDialog {
                     }
                 }
                 HorizontalDivider()
+                Text("HELLION modifications by HaruZaki-Natari. Based on Winlator Ludashi by StevenMXZ. Independent GPL-3.0 fork; not affiliated with GameHub or BannerHub.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(uiStr(R.string.app_info_developed_by), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)

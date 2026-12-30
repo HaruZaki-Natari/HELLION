@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hellion_tagline">ปลดปล่อยคลังเกมของคุณ</string>
+    <string name="hellion_native_runtime">เอนจิน Wine + Box64 / FEX จริง · 0.1 รุ่นทดสอบ</string>
+    <string name="hellion_runtime_title">คลังอาวุธเอนจิน</string>
+    <string name="hellion_runtime_summary">ZeroFG · WFG · LSFG · Steam · GOG · Epic · itch.io</string>
+    <string name="hellion_runtime_help">ตั้งค่า Framegen แยกแต่ละเกมหรือคอนเทนเนอร์ในแท็บ Video ส่วน LSFG ต้องนำเข้า Lossless.dll ที่รองรับและคุณมีสิทธิ์ใช้งานเอง เฟรมที่สร้างเพิ่มไม่ใช่ความเร็วประมวลผลเกม ไม่รับประกัน FPS หรือการรองรับทุกอุปกรณ์</string>
+    <string name="hellion_containers">คอนเทนเนอร์</string>
+    <string name="hellion_runtime">เอนจิน</string>
+    <string name="hellion_tuning_title">HELLION // โปรไฟล์ปรับแต่ง</string>
+    <string name="hellion_tuning_body">ปรับค่าเอนจินจริง ไม่ใช่โอเวอร์คล็อก คง Renderer ไดรเวอร์ สถานะเปิด Framegen และตัวคูณเดิมไว้ ปรับค่าแยกต่อได้</string>
+    <string name="hellion_preset_stable">WARDEN · 720p / เน้นเข้ากันได้</string>
+    <string name="hellion_preset_balanced">RIFT · 720p / สมดุล</string>
+    <string name="hellion_preset_inferno">INFERNO · 540p / เน้นประสิทธิภาพ</string>
+    <string name="hellion_preset_confirm">ใช้โปรไฟล์ %1$s หรือไม่?</string>
+    <string name="hellion_preset_warning">เปลี่ยนความละเอียด โปรไฟล์ Box64/FEX และคุณภาพ Framegen โหมด INFERNO ลดคุณภาพภาพและอาจทำให้บางเกมไม่เสถียร ไม่มีโปรไฟล์ที่เร็วที่สุดสำหรับทุกเกม คอนเทนเนอร์ต้องกด Save ส่วนค่ารายเกมบันทึกทันที</string>
+    <string name="hellion_preset_apply">ใช้โปรไฟล์</string>
+    <string name="hellion_releases">รีลีส HELLION</string>
+    <string name="hellion_releases_hint">ดาวน์โหลด APK และอ่านบันทึกเวอร์ชันบน GitHub</string>
+    <string name="hellion_open_failed">ไม่พบแอปที่เปิดลิงก์นี้ได้</string>
+</resources>

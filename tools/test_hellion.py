@@ -1,0 +1,67 @@
+#!/usr/bin/env python3
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import unittest
+import xml.etree.ElementTree as ET
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE = ROOT / "app/src/main/java/com/winlator/cmod"
+RESOURCES = ROOT / "app/src/main/res"
+
+
+class HellionTests(unittest.TestCase):
+    def test_preset_runtime_policy(self):
+        with tempfile.TemporaryDirectory(prefix="hellion-", dir=os.environ.get("TMPDIR")) as directory:
+            subprocess.run(["javac", "-d", directory,
+                            str(SOURCE / "hellion/HellionPreset.java"),
+                            str(ROOT / "tools/java/HellionPresetCheck.java")], check=True)
+            subprocess.run(["java", "-cp", directory, "HellionPresetCheck"], check=True)
+
+    def test_branding_and_translations(self):
+        base = ET.parse(RESOURCES / "values/hellion.xml").getroot()
+        thai = ET.parse(RESOURCES / "values-th/hellion.xml").getroot()
+        self.assertEqual({item.attrib["name"] for item in base}, {item.attrib["name"] for item in thai})
+        for resource in RESOURCES.rglob("*.xml"):
+            ET.parse(resource)
+        namespaces = {"android": "http://schemas.android.com/apk/res/android"}
+        manifest = ET.parse(ROOT / "app/src/main/AndroidManifest.xml").getroot()
+        application = manifest.find("application")
+        self.assertEqual(application.get("{" + namespaces["android"] + "}label"), "@string/app_name")
+        build = (ROOT / "app/build.gradle").read_text()
+        self.assertIn('versionName "0.1"', build)
+        self.assertIn('"io.hellion.gaming"', build)
+        self.assertNotIn("signingConfigs.upstream", build)
+
+    def test_presets_do_not_enable_fg_or_change_drivers(self):
+        source = (SOURCE / "ui/shortcut/ShortcutEditorV2.kt").read_text()
+        method = source.split("fun applyHellionPreset(", 1)[1].split("\n    }", 1)[0]
+        keys = re.findall(r'shortcut.putExtra\("([^"]+)"', method)
+        self.assertEqual(keys, ["screenSize", "box64Preset", "fexcorePreset", "frameGenFlowScale"])
+        self.assertEqual(method.count("save()"), 1)
+        container = (SOURCE / "ui/container/ContainerEditorV2.kt").read_text()
+        panel = container.split('item(key = "hellion-tuning")', 1)[1].split('item(key = "video-0")', 1)[0]
+        self.assertNotIn("frameGenEnabled =", panel)
+        self.assertNotIn("graphicsDriver =", panel)
+        self.assertNotIn("renderer =", panel)
+
+    def test_no_upstream_app_updater_in_settings(self):
+        source = (SOURCE / "ui/settings/SettingsComposeHost.kt").read_text()
+        self.assertNotIn("UpstreamUpdates.available(", source)
+        self.assertNotIn("UpstreamUpdates.show(", source)
+        self.assertIn("https://github.com/HaruZaki-Natari/HELLION/releases", source)
+
+    def test_framegen_implementations_retained(self):
+        renderer = ROOT / "app/src/main/cpp/winlator/renderer/vulkan"
+        for relative in ("lsfg/vkr_lsfg.cpp", "lsfg/lsfg_pacer.cpp", "wfg/vkr_wfg.cpp"):
+            self.assertTrue((renderer / relative).is_file(), relative)
+        settings = (SOURCE / "ui/settings/FrameGenerationSettings.kt").read_text()
+        for engine in ("ZeroFG", "WFG", "LSFG"):
+            self.assertIn(engine, settings)
+        self.assertIn("LosslessScaling.STATUS_OK", settings)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

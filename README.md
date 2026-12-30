@@ -1,78 +1,55 @@
+# HELLION
 
+![HELLION — Crimson Awakening](assets/branding/hellion-banner.png)
 
-<p align="center">
-  <img src="logo.png" alt="Winlator Bionic" width="600">
-</p>
+**0.1 · Crimson Awakening · Android / ARM64 · Early access**
 
-# Winlator Bionic
+แอปรันโปรแกรมและเกม Windows บน Android ด้วยเอนจินจริงจาก **Winlator Ludashi** ไม่ใช่เว็บเดโม ไม่ใช่แอปรีโมต และไม่ใช่การเอา APK สองตัวมาต่อกัน
 
-[![Downloads](https://img.shields.io/github/downloads/StevenMXZ/Winlator-Ludashi/total.svg?style=flat-square&label=downloads)](https://github.com/StevenMXZ/Winlator-Ludashi/releases) [![Stars](https://img.shields.io/github/stars/StevenMXZ/Winlator-Ludashi?style=flat-square&logo=github&color=ffb300)](https://github.com/StevenMXZ/Winlator-Ludashi/stargazers) [![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/JWdQqXkayG) [![Donate](https://img.shields.io/badge/Donate-FFDD00?style=flat-square&logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/stevenmxz)
+## ดาวน์โหลด
 
-Winlator is an Android application that lets you run Windows (x86\_64) applications with Wine. It supports standard `x86_64` containers using Box86/Box64, as well as `Arm64EC` containers which utilize FEXCore (for 64/32-bit) or an optional WowBox64 (for 32-bit).
+ใช้ APK และ SHA-256 จาก [Releases](../../releases) ของ `HaruZaki-Natari/HELLION` เท่านั้น รุ่น 0.1 เป็น **prerelease** ที่ยังไม่มีผลทดสอบเกม/FPS บนเครื่องจริง ไม่รับประกันว่าแรงที่สุดหรือรองรับทุกเกม
 
-This is a fork of the **Winlator Bionic** project by [Pipetto-crypto](https://github.com/Pipetto-crypto/winlator).
+## มีอะไรใน 0.1
 
-## APK Build Explanations
+- เอนจิน Wine/Proton, Box64/FEX และระบบคอนเทนเนอร์จาก Ludashi จริง พร้อมคอมโพเนนต์ที่ฐาน upstream จัดเตรียมไว้
+- Frame generation: **ZeroFG / WFG / LSFG** ตามความสามารถของ renderer เดิม เปิดและตั้งค่าแยกต่อเกมหรือคอนเทนเนอร์ได้
+- **LSFG ต้องนำเข้า `Lossless.dll` ที่รองรับจากสำเนาที่คุณมีสิทธิ์ใช้งานเอง** ไม่มี DLL หรือสิทธิ์ใช้งาน Lossless Scaling แถมมา
+- คลังเกม ควบคุมจอย การตั้งค่ารายเกม ร้านค้า Steam / GOG / Epic / itch.io การจัดการคอมโพเนนต์และเซฟที่สืบทอดจาก Ludashi
+- ธีมดำ–แดง ไอคอนหน้ากากปีศาจที่ออกแบบใหม่ ไม่คัดลอกโลโก้ GameHub และหน้า Runtime Arsenal ในคลังเกม
+- โปรไฟล์ **WARDEN / RIFT / INFERNO** ในแท็บ Video ของเกมและคอนเทนเนอร์ ผูกกับค่ารันจริง ไม่แตะการโอเวอร์คล็อก ไม่เลือกไดรเวอร์แทนอุปกรณ์ และไม่แอบเปิด Framegen
+- package แยก `io.hellion.gaming` และ signing identity ของ HELLION เอง ไม่ติดตั้งทับ Winlator/BannerHub
 
-### what is Ludashi?
+### ขอบเขตการรวมกับ BannerHub 3.8.1
 
-The Ludashi Build is functionally identical to the standard Bionic app, but the package name has been renamed to mimic Ludashi, a popular benchmark app. Some Android phones — especially Xiaomi devices — may automatically enable performance mode when such apps are detected, potentially reducing throttling and boosting performance slightly.
+ตรวจสอบ BannerHub รุ่น **3.8.1** ตามคำขอแล้ว ใช้แนวทางคลังรวม/คอมโพเนนต์/การตั้งค่ารายเกม แต่ **ยังไม่ได้รวมเอนจิน GameHub, `libGameScopeVK.so`, Amazon store หรือเฟรมเจนของ BannerHub** โครงการนั้นเป็นระบบ patch บน GameHub และไม่พบใบอนุญาตใน metadata ของ repository ณ วันที่ตรวจสอบ จึงไม่คัดลอก smali, APK, library ปิด หรือคีย์ทดสอบจากโครงการนั้นมาแจก
 
-### Dev-Vanilla Build
+อย่าสับสนว่า UI ที่มีชื่อระบบเท่ากับนำเอนจินเหล่านั้นมารวมแล้ว รายละเอียดแหล่งที่มาและรายการที่ยังไม่รองรับอยู่ใน [UPSTREAM](docs/UPSTREAM.md) ฟีเจอร์ร้านค้าข้างต้นมาจาก Ludashi ไม่ใช่โค้ด BannerHub
 
-This is the standard, unmodified build. It uses the original package name, which allows it to be installed alongside other popular Winlator forks (like the coffincolors version) without any package conflicts.
+## เริ่มใช้งาน
 
-### RedMagic Build
+1. Android 9 ขึ้นไปและ CPU ARM64; การรองรับ Vulkan/ไดรเวอร์ขึ้นกับ GPU
+2. ติดตั้ง APK แล้วรอระบบแตก runtime ให้เสร็จ ควรมีพื้นที่ว่างหลาย GB
+3. สร้างคอนเทนเนอร์ เลือก runtime และไดรเวอร์ที่อุปกรณ์รองรับ
+4. เก็บ **ทั้งโฟลเดอร์เกมที่คุณมีสิทธิ์ใช้งาน** ไว้ในไดรฟ์ที่เชื่อมกับคอนเทนเนอร์ ไม่ใช่ย้ายแค่ `.exe` ติดตั้งผ่านตัวจัดการไฟล์/เดสก์ท็อป Windows และเพิ่ม shortcut เข้าคลัง
+5. เปิดการตั้งค่าเกม → **Video → HELLION Quick Tuning** เริ่มจาก WARDEN หรือ RIFT; INFERNO ลดความละเอียดเหลือ 540p และอาจทำให้บางเกมเข้ากันได้น้อยลง
+6. เปิด Framegen แยกในแท็บ Video เฉพาะ renderer ที่รองรับ หากเลือก LSFG ให้นำเข้า DLL ของคุณเองก่อน
 
-This build mimics the package name of Genshin Impact. This is specifically designed for RedMagic devices, as the phone's software may detect this package name to enable hardware-specific gaming enhancements, such as built-in frame generation (framegen). Using this build may unlock these features and improve performance on supported RedMagic phones.
+โปรไฟล์รายเกมบันทึกทันทีหลังยืนยัน โปรไฟล์คอนเทนเนอร์ต้องกด Save และไม่ทับค่ารายเกมที่แยกไว้ เฟรมที่สร้างเพิ่มไม่ใช่ FPS ประมวลผลเกมและไม่ลด input latency โดยอัตโนมัติ ไม่มีการข้าม DRM/anti-cheat และไม่มีเกมแถมมา
 
-# Installation
+## Build / ตรวจสอบ
 
-1.  Download and install the latest APK from this repository's [Releases section](https://github.com/StevenMXZ/Winlator-Ludashi/releases) (choose your preferred build: `dev-vanilla`, `ludashi`, or `redmagic`).
-2.  Launch the app and wait for the installation process to finish.
+อ่าน [BUILDING](docs/BUILDING.md) และ [รายการทดสอบเครื่องจริง](docs/TESTING.md)
 
-# Useful Tips
+```sh
+python3 tools/test_hellion.py
+bash gradlew assembleDebug
+```
 
-  - Here is a tutorial from ZeroKimchi channel on how to use Winlator Bionic:
-    https://youtu.be/EJDWZUGF9sk?si=e3Z-DdmMJSYKduWz
-  - If you are using an `x86_64` container and experiencing performance issues, try changing the Box86/Box64 preset to **Performance** in Container Settings -\> Advanced Tab.
-  - If you are using an `Arm64EC` container, try swapping between different FEXCore versions (2505,2507 etc) in the container settings for better compatibility or performance.
-  - For applications that use .NET Framework, try installing Wine Mono found in Start Menu -\> System Tools.
-  - If some older games don't open, try adding the environment variable MESA\_EXTENSION\_MAX\_YEAR=2003 in Container Settings -\> Environment Variables.
-  - Try running the games using the shortcut on the Winlator home screen, there you can define individual settings for each game.
-  - To speed up the installers, try changing the Box86/Box64 preset to Intermediate in Container Settings -\> Advanced Tab.
+GitHub Actions ทดสอบ policy/ทรัพยากรของ HELLION, native WFG/LSFG และ native X11 ก่อน build APK เต็ม มีการตรวจ signature, package และ runtime ที่แพ็กมา **ไม่ใช่ผลทดสอบ FPS หรือการเปิดเกมจริง** ชุด Robolectric upstream ทั้งหมดยังไม่ได้เปิดใช้ เพราะ workflow ต้นทางระบุว่ามี test drift
 
-# Additional Components & Updates
+## License / เครดิต
 
-You can find updated components (known as `wcps`) to improve compatibility and performance, as well as new drivers, at the links below:
+นี่คือ **modified fork** ของ [StevenMXZ/Winlator-Ludashi](https://github.com/StevenMXZ/Winlator-Ludashi), base commit `cf86c56312500e6a0a1bdc68db803c43a38917e6` (branch `5.0`, version name 5.1) เริ่มปรับแต่ง HELLION **2026-12-30** ซอร์สและการแก้ไขแจกภายใต้ [GPL-3.0](LICENSE) คง [THIRD_PARTY_NOTICES](THIRD_PARTY_NOTICES.txt) และ [README ต้นทาง](docs/UPSTREAM_README.md)
 
-  - **Winlator Components (FEXCore, Box64/Box86, DXVK, etc.):**
-      - [StevenMXZ's Winlator-Contents Repository](https://github.com/StevenMXZ/Winlator-Contents)
-  - **Adreno GPU Drivers (Turnip):**
-      - [Kimchi's AdrenoToolsDrivers Releases](https://www.google.com/search?q=https://github.com/K11MCH1/AdrenoToolsDrivers/releases)
-
-# Credits and Third-party apps
-
-  - **Original Winlator** by [brunodev85](https://github.com/brunodev85/winlator)
-  - **Original Winlator Bionic** by [Pipetto-crypto](https://github.com/Pipetto-crypto/winlator)
-  - **Winlator (coffincolors fork)** by [coffincolors](https://github.com/coffincolors/winlator)
-  - Ubuntu RootFs (Bionic Beaver): [releases.ubuntu.com/bionic](https://www.google.com/search?q=https://releases.ubuntu.com/bionic)
-  - Wine: [winehq.org](https://www.winehq.org/)
-  - Box86/Box64 by [ptitseb](https://github.com/ptitSeb)
-  - FEX-Emu by [FEX-Emu](https://github.com/FEX-Emu/FEX)
-  - PRoot: [proot-me.github.io](https://proot-me.github.io)
-  - Mesa (Turnip/Zink/VirGL): [mesa3d.org](https://www.mesa3d.org)
-  - DXVK: [github.com/doitsujin/dxvk](https://github.com/doitsujin/dxvk)
-  - VKD3D: [gitlab.winehq.org/wine/vkd3d](https://gitlab.winehq.org/wine/vkd3d)
-  - D8VK: [github.com/AlpyneDreams/d8vk](https://github.com/AlpyneDreams/d8vk)
-  - CNC DDraw: [github.com/FunkyFr3sh/cnc-ddraw](https://github.com/FunkyFr3sh/cnc-ddraw)
-  - [ptitseb](https://github.com/ptitSeb) (Box86/Box64), [Danylo](https://blogs.igalia.com/dpiliaiev/tags/mesa/) (Turnip), [alexvorxx](https://github.com/alexvorxx) (Mods/Tips) and others.
-  - Frame Generation (LSFG): adapted from [Eden’s LSFG implementation](https://git.eden-emu.dev/eden-emu/eden/src/branch/master/src/video_core/frame_gen).
-  - **WinNative**: credit for half of the Steam integration, from [WinNative](https://github.com/WinNative-Emu/WinNative).
-  - **KGSL GPU load monitoring**: adapted from [Bannerlator](https://github.com/The412Banner/Bannerlator), commit [`0ab0473`](https://github.com/The412Banner/Bannerlator/commit/0ab047311ccc55b2911d984727d2d57ac6c0ebf7), originally ported from [DroidDeck](https://github.com/Droid-Deck/DroidDeck) PRs [#1969](https://github.com/Droid-Deck/DroidDeck/pull/1969) and [#1981](https://github.com/Droid-Deck/DroidDeck/pull/1981). Ludashi uses the read-only GPU load fallback, without the GPU clock reader.
-  - **BLDP incremental APK updates**: original implementation by [The412Banner](https://github.com/The412Banner) in Bannerlator, commits [`89960a5`](https://github.com/The412Banner/Bannerlator/commit/89960a5c65343e8b75c00e9755a7b8a3b6abc91f) and [`82399dc`](https://github.com/The412Banner/Bannerlator/commit/82399dc898f089dc9a0d85db32bf960980fd4fa7). Ludashi retains BLDP compatibility alongside its new LDU1 format.
-  - **itch.io integration**: credits to [DroidDeck](https://github.com/Droid-Deck/DroidDeck) for API and implementation references: store, library and installation in PR [#1064](https://github.com/Droid-Deck/DroidDeck/pull/1064), commit [`7370145`](https://github.com/Droid-Deck/DroidDeck/commit/7370145f89d77b03badefb6f59c0e74710bf8d10); store browsing in PR [#1473](https://github.com/Droid-Deck/DroidDeck/pull/1473); and version selection and free-game installation in PR [#1503](https://github.com/Droid-Deck/DroidDeck/pull/1503).
-
-# License
-
-Winlator Ludashi is licensed under the [GNU General Public License v3.0](LICENSE). Third-party licenses and the original Winlator MIT notice are preserved in [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+ขอบคุณ StevenMXZ, ผู้พัฒนา Winlator/BrunoSX/Pipetto-crypto, Wine/Proton, ptitSeb/Box64, FEX, Mesa, DXVK, VKD3D, Eden/ผู้พัฒนา LSFG และผู้ร่วมพัฒนาทุกโครงการ รายละเอียดคอมโพเนนต์/ใบอนุญาตสืบทอดตาม notices เดิม HELLION ไม่เกี่ยวข้องกับหรือได้รับการรับรองจาก GameHub, BannerHub หรือผู้ผลิต GPU

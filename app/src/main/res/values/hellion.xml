@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hellion_tagline">YOUR GAMES. UNLEASHED.</string>
+    <string name="hellion_native_runtime">Native Wine + Box64 / FEX · 0.1 EARLY ACCESS</string>
+    <string name="hellion_runtime_title">RUNTIME ARSENAL</string>
+    <string name="hellion_runtime_summary">ZeroFG · WFG · LSFG · Steam · GOG · Epic · itch.io</string>
+    <string name="hellion_runtime_help">Frame generation is configured per game or container under Video. LSFG requires importing your own supported Lossless.dll. Generated frames do not increase game simulation speed. No FPS result or device compatibility is guaranteed.</string>
+    <string name="hellion_containers">Containers</string>
+    <string name="hellion_runtime">Runtime</string>
+    <string name="hellion_tuning_title">HELLION // QUICK TUNING</string>
+    <string name="hellion_tuning_body">Real runtime presets, not overclocking. Renderer, drivers, frame-generation enable state and multiplier stay unchanged. You can adjust individual settings afterwards.</string>
+    <string name="hellion_preset_stable">WARDEN · 720p / compatibility</string>
+    <string name="hellion_preset_balanced">RIFT · 720p / balanced</string>
+    <string name="hellion_preset_inferno">INFERNO · 540p / performance</string>
+    <string name="hellion_preset_confirm">Apply %1$s?</string>
+    <string name="hellion_preset_warning">Changes resolution, Box64/FEX presets and frame-generation quality. INFERNO reduces image quality and may reduce compatibility. There is no universal fastest preset. Container changes require Save; game changes save immediately.</string>
+    <string name="hellion_preset_apply">Apply preset</string>
+    <string name="hellion_releases">HELLION releases</string>
+    <string name="hellion_releases_hint">Official APKs and release notes on GitHub</string>
+    <string name="hellion_open_failed">No application can open this link.</string>
+</resources>

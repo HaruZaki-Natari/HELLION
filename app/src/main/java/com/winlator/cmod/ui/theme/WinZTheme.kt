@@ -72,13 +72,13 @@ enum class WinlatorThemeType(
     val description: String get() = uiStr(descriptionId)
 
     companion object {
-        fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: BLACK
+        fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: RED
     }
 }
 
 object WinlatorThemeManager {
     private const val PREF_KEY = "winlator_ui_theme"
-    private val currentState = mutableStateOf(WinlatorThemeType.BLACK)
+    private val currentState = mutableStateOf(WinlatorThemeType.RED)
     private var initialized = false
     private val slotsState = mutableStateOf<List<CustomAppearance?>>(List(3) { null })
     private val activeSlotState = mutableStateOf(0)
@@ -124,7 +124,7 @@ object WinlatorThemeManager {
     private fun ensureInitialized(context: Context) {
         if (initialized) return
         val prefs = PreferenceManager.getDefaultSharedPreferences(context.applicationContext)
-        val stored = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.BLACK.id))
+        val stored = WinlatorThemeType.fromId(prefs.getString(PREF_KEY, WinlatorThemeType.RED.id))
         val defaults = CustomAppearance()
         slotsState.value = List(3) { slot ->
             val prefix = slotPrefix(slot)
@@ -219,13 +219,13 @@ private val BlueColors = darkColorScheme(
 )
 
 private val RedColors = darkColorScheme(
-    primary = Color(0xFFFF8A8F), onPrimary = Color(0xFF3C0006),
-    primaryContainer = Color(0xFF662128), onPrimaryContainer = Color(0xFFFFDADB),
+    primary = Color(0xFFFF5353), onPrimary = Color(0xFF200000),
+    primaryContainer = Color(0xFF70151F), onPrimaryContainer = Color(0xFFFFE8E5),
     secondary = Color(0xFFE7B7BA), onSecondary = Color(0xFF301416),
     secondaryContainer = Color(0xFF432326), onSecondaryContainer = Color(0xFFFFDADB),
-    background = Color(0xFF0C0607), onBackground = Color(0xFFFFF2F2),
-    surface = Color(0xFF160B0D), onSurface = Color(0xFFFFF2F2),
-    surfaceVariant = Color(0xFF241214), onSurfaceVariant = Color(0xFFCDB0B2),
+    background = Color(0xFF08080C), onBackground = Color(0xFFFFF2F2),
+    surface = Color(0xFF121116), onSurface = Color(0xFFFFF2F2),
+    surfaceVariant = Color(0xFF21191F), onSurfaceVariant = Color(0xFFD9C3C8),
     outline = Color(0xFF74454A), outlineVariant = Color(0xFF45292C),
     error = Color(0xFFFFB4AB), onError = Color(0xFF690005)
 )
