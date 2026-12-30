@@ -9,6 +9,7 @@ Automated source/native regression tests are not a phone/game benchmark. No phys
 - Check per-game preset writes only the documented settings in one save; do not silently switch renderer/driver/FG state.
 - Confirm no automatic upstream app updater remains in Settings.
 - Verify existing first-run theme flow and saved preference wiring, primary red/neutral choices, neutral palette channels, theme-aware library header and adaptive/monochrome controller assets.
+- Check every launcher-vector control point, including the horns, fits inside Android's centered 66dp adaptive-icon safe circle; colored and monochrome layers share proportional insets and generated foreground rasters use the same padding.
 - Native WFG backend/direct-output/source-snapshot and LSFG disabled/live-enable regression cases inherited from Ludashi.
 - Native X11 renderer and frame retirement under address/undefined-behavior sanitizers; critical JNI and controller-wait checks.
 - Compile Android Java/Kotlin/C++, verify APK signature, version, label and bundled ARM64 engines/ImageFS/Proton.
@@ -22,6 +23,7 @@ Automated source/native regression tests are not a phone/game benchmark. No phys
 - [ ] Import a supported user-owned Lossless.dll and test LSFG; test missing/invalid DLL errors.
 - [ ] Confirm WARDEN/RIFT/INFERNO settings persist, per-game changes do not alter another game, and container Save/Cancel behaves correctly.
 - [ ] Validate Thai/English layouts, portrait/landscape, controller navigation and red/alternative themes.
+- [ ] Check colored/themed launcher icons with circle, squircle and other device launcher masks.
 - [ ] Validate store login/download/launch with accounts owning the selected games; never publish tokens or copyrighted game data.
 - [ ] Validate save backup/restore using disposable saves and retain originals.
 - [ ] Test update from 0.1 to a higher version signed with the same private HELLION identity.

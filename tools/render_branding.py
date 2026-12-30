@@ -73,12 +73,18 @@ def main():
         '</linearGradient></defs><rect width="256" height="256" rx="57" fill="url(#red)"/>'
         + ''.join(svg_paths) + '</svg>\n')
     mark.resize((1024, 1024), Image.Resampling.LANCZOS).save(directory / "hellion-mark.png", optimize=True)
+    inset = ET.parse(ROOT / "app/src/main/res/mipmap-anydpi-v26/ic_launcher_foreground.xml").getroot()
+    padding = float(inset.attrib[ANDROID + "inset"].removesuffix("%")) / 100
     for density, pixels in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
         resources = ROOT / ("app/src/main/res/mipmap-" + density)
         for name in ("ic_launcher.png", "ic_launcher_round.png"):
             icon.resize((pixels, pixels), Image.Resampling.LANCZOS).save(resources / name)
         foreground = round(pixels * 2.25)
-        mark.resize((foreground, foreground), Image.Resampling.LANCZOS).save(resources / "ic_launcher_foreground.png")
+        content_size = round(foreground * (1 - 2 * padding))
+        offset = (foreground - content_size) // 2
+        canvas = Image.new("RGBA", (foreground, foreground))
+        canvas.alpha_composite(mark.resize((content_size, content_size), Image.Resampling.LANCZOS), (offset, offset))
+        canvas.save(resources / "ic_launcher_foreground.png")
     banner = Image.new("RGB", (1280, 640), "#09090e")
     banner.paste(icon.resize((350, 350), Image.Resampling.LANCZOS), (850, 145),
                  icon.resize((350, 350), Image.Resampling.LANCZOS))

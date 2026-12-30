@@ -103,6 +103,32 @@ class HellionTests(unittest.TestCase):
             icon = ET.parse(RESOURCES / "mipmap-anydpi-v33" / variant).getroot()
             self.assertIsNotNone(icon.find("monochrome"))
 
+    def test_launcher_horns_stay_inside_adaptive_safe_zone(self):
+        android = "{http://schemas.android.com/apk/res/android}"
+        layers = (
+            ("mipmap-anydpi-v26/ic_launcher_foreground.xml", "hellion_mark.xml"),
+            ("drawable/hellion_launcher_monochrome.xml", "hellion_monochrome.xml"),
+        )
+        for relative, mark in layers:
+            inset = ET.parse(RESOURCES / relative).getroot()
+            self.assertEqual(inset.tag, "inset")
+            padding = float(inset.attrib[android + "inset"].removesuffix("%")) / 100
+            self.assertAlmostEqual(padding, (108 - 66) / (2 * 108), places=6)
+            scale = 108 * (1 - 2 * padding) / 256
+            vector = ET.parse(RESOURCES / "drawable" / mark).getroot()
+            for path in vector:
+                data = path.attrib[android + "pathData"]
+                self.assertFalse(set(re.findall(r"[A-Za-z]", data)) - set("MLCZ"))
+                coordinates = [float(number) for number in re.findall(r"-?\d+(?:\.\d+)?", data)]
+                self.assertEqual(len(coordinates) % 2, 0)
+                for horizontal, vertical in zip(coordinates[::2], coordinates[1::2]):
+                    radius_squared = ((horizontal - 128) * scale) ** 2 + ((vertical - 128) * scale) ** 2
+                    self.assertLessEqual(radius_squared, 33 ** 2, mark)
+        for variant in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            adaptive = ET.parse(RESOURCES / "mipmap-anydpi-v33" / variant).getroot()
+            self.assertEqual(adaptive.find("monochrome").attrib[android + "drawable"],
+                             "@drawable/hellion_launcher_monochrome")
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
