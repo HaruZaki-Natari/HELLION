@@ -32,6 +32,6 @@ For a local signed release, set `HELLION_KEYSTORE_PATH` to the private PKCS12 pa
 
 `.github/workflows/hellion.yml` verifies HELLION resources/presets, native FG regression cases, native X11/sanitizers, then builds and verifies a signed full APK. Only trusted push/tag/manual builds receive signing secrets. Pull requests only run verification and do not publish or access signing keys.
 
-Branch builds upload an artifact. `v*` tag builds additionally publish a GitHub prerelease after checks pass. Do not move a published tag; use a new version for fixes. Before publishing 0.1 from a branch artifact, create the release with `--target` set to that tested commit.
+Branch builds upload an artifact. The matching version tag can publish a GitHub prerelease after checks pass. An existing release is not replaced. Do not move a published tag; use a new version for fixes. When publishing a tested artifact manually, use `--target` with the corresponding source commit.
 
-Version `0.1`, code `1`, application ID `io.hellion.gaming`. The Java/JNI namespace deliberately remains upstream-compatible. Future releases must increase both app version and code, workflow filenames and checksum verification expectations.
+Tag `v0.2.4`, version `0.2.4`, code `6`, application ID `io.hellion.gaming`. Rebuild both ARM64 renderers with the NDK; do not reuse the 0.1 or 0.2.3 renderer libraries. CI checks the signing certificate, component catalog and embedded Demon FG shader before publishing the APK. The Java/JNI namespace deliberately remains upstream-compatible. Future releases must increase both app version and code, workflow filenames and checksum verification expectations.

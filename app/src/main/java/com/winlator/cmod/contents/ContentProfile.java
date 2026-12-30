@@ -63,4 +63,8 @@ public class ContentProfile {
     public String wineBinPath;
     public String winePrefixPack;
     public String remoteUrl;
+    public String sha256;
+    public long downloadSize;
+    public String publisher;
+    public String architecture;
 }

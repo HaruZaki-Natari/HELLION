@@ -84,23 +84,29 @@ fun FrameGenerationSettings(
 
     SettingsCard {
         val effectiveEngine = if (isDisplayX) "zerofg" else when (engine) {
+            "demonfg" -> "demonfg"
             "wfg" -> "wfg"
             "zerofg" -> "zerofg"
             else -> "lsfg"
         }
         val useWfg = effectiveEngine == "wfg"
         val useZeroFg = effectiveEngine == "zerofg"
-        val needsLosslessDll = !useWfg && !useZeroFg
+        val useDemon = effectiveEngine == "demonfg"
+        val demonUnavailable = isDisplayX && engine == "demonfg"
+        val needsLosslessDll = effectiveEngine == "lsfg"
 
         if (!isDisplayX) {
+            val demonLabel = uiStr(R.string.hellion_demon_fg)
             val currentLabel = when (effectiveEngine) {
+                "demonfg" -> demonLabel
                 "zerofg" -> "ZeroFG"
                 "wfg" -> "WFG"
                 else -> "LSFG"
             }
-            SettingChoice(uiStr(R.string.ui_frame_generation_engine), currentLabel, listOf("ZeroFG", "LSFG", "WFG")) { selected ->
+            SettingChoice(uiStr(R.string.ui_frame_generation_engine), currentLabel, listOf("ZeroFG", "LSFG", "WFG", demonLabel)) { selected ->
                 enableAfterImport = false
                 val nextId = when (selected) {
+                    demonLabel -> "demonfg"
                     "ZeroFG" -> "zerofg"
                     "WFG" -> "wfg"
                     else -> "lsfg"
@@ -113,11 +119,12 @@ fun FrameGenerationSettings(
         }
 
         val toggleLabel = when {
+            useDemon -> "Demon FG"
             useZeroFg -> "ZeroFG Frame Generation"
             useWfg -> uiStr(R.string.ui_enable_wfg_frame_generation)
             else -> uiStr(R.string.ui_enable_lsfg_frame_generation)
         }
-        SettingToggle(toggleLabel, enabled) { requested ->
+        SettingToggle(toggleLabel, enabled && !demonUnavailable) { requested ->
             if (!requested) {
                 enableAfterImport = false
                 onEnabledChanged(false)
@@ -130,7 +137,14 @@ fun FrameGenerationSettings(
             }
         }
 
-        if (enabled) {
+        if (useDemon || demonUnavailable) {
+            Text(
+                uiStr(if (useDemon) R.string.hellion_demon_fg_info else R.string.hellion_demon_fg_displayx),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp),
+            )
+        } else if (enabled) {
             SettingsDivider()
             val targetLabels = linkedMapOf(
                 -1 to "Automatic (display)",

@@ -724,7 +724,12 @@ public void setVibrationEnabledForSlot(int slot, boolean enabled) {
             if (slot != null) {
                 if (fallbackSlot == slot) fallbackSlot = -1;
                 if (writers[slot] != null) {
-                    writers[slot].destroy();
+                    if (deviceId == OSC_DEVICE_ID && slot == 0) {
+                        writers[slot].reset();
+                        writers[slot].close();
+                    } else {
+                        writers[slot].destroy();
+                    }
                     writers[slot] = null;
                 }
                 usedSlots.remove(slot);
@@ -790,15 +795,11 @@ public void setVibrationEnabledForSlot(int slot, boolean enabled) {
     }
 
     public boolean onGenericMotionEvent(MotionEvent event) {
-        boolean handled = false;
+        if (!ExternalController.isJoystickDevice(event)) return false;
         ExternalController controller = getController(event.getDeviceId());
-
-        if (controller != null) {
-            handled = controller.updateStateFromMotionEvent(event);
-            if (handled)
-                sendGamepadState(controller);
-        }
-        return handled;
+        if (controller == null || !controller.updateStateFromMotionEvent(event)) return false;
+        sendGamepadState(controller);
+        return true;
     }
 
     public boolean onKeyEvent(KeyEvent event) {

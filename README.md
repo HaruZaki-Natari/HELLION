@@ -2,13 +2,19 @@
 
 ![HELLION — Crimson Awakening](assets/branding/hellion-banner.png)
 
-**0.1 · Crimson Awakening · Android / ARM64 · Early access**
+**0.2.4 · Demon FG · Android / ARM64 · Early access**
+
+## Changes since 0.1
+
+Select **Virtual Gamepad** in a shortcut's **Input** settings to load touch controls on launch. This build reduces redundant input processing and adds 268 on-demand packages to **Settings → Components**. It does not include the experimental AI assistant. See the [component catalog](docs/COMPONENT_CATALOG.md) and [testing checklist](docs/TESTING.md).
+
+**Demon FG (Experimental)** is a separate, opt-in Vulkan engine. Select the Vulkan renderer in **Video**, choose **Frame generation engine → Demon FG** and enable it. It targets up to 2x / 60 displayed FPS without a DLL. ZeroFG, LSFG and WFG remain selectable. See [Demon FG validation](docs/TESTING.md#demon-fg).
 
 แอปรันโปรแกรมและเกม Windows บน Android ด้วยเอนจินจริงจาก **Winlator Ludashi** ไม่ใช่เว็บเดโม ไม่ใช่แอปรีโมต และไม่ใช่การเอา APK สองตัวมาต่อกัน
 
 ## ดาวน์โหลด
 
-ใช้ APK และ SHA-256 จาก [Releases](../../releases) ของ `HaruZaki-Natari/HELLION` เท่านั้น รุ่น 0.1 เป็น **prerelease** ที่ยังไม่มีผลทดสอบเกม/FPS บนเครื่องจริง ไม่รับประกันว่าแรงที่สุดหรือรองรับทุกเกม
+เลือกไฟล์ `HELLION-0.2.4-arm64-v8a.apk` จาก [Releases](../../releases/tag/v0.2.4) ของ `HaruZaki-Natari/HELLION` เท่านั้น สำรองเซฟและคอนเทนเนอร์ก่อนอัปเดต รุ่นนี้เป็น **prerelease** ยังไม่มีผลทดสอบเกมหรือ FPS บนเครื่องจริง
 
 ## มีอะไรใน 0.1
 

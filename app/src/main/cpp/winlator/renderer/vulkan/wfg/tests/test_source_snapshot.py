@@ -51,11 +51,16 @@ int main() {
     assert(ctx.frameGenSourceFrames.load() == 41);
     ctx.updateWindowContentAHB(8, ahb, 1280, 720, 0, 0);
     assert(ctx.frameGenSourceFrames.load() == 42);
+    ctx.frameGenEngine = 3;
+    ctx.setFrameGenerationSourceCount(43);
+    assert(ctx.frameGenSourceFrames.load() == 42);
+    ctx.updateWindowContentAHB(8, ahb, 1280, 720, 0, 0);
+    assert(ctx.frameGenSourceFrames.load() == 43);
     // The LSFG counter retains its original immediate-publish semantics.
     ctx.frameGenEngine = 0;
-    ctx.setFrameGenerationSourceCount(43);
-    assert(ctx.frameGenSourceFrames.load() == 43);
-    std::cout << "PASS: WFG source count paired with installed AHB, failed-import retry and unchanged LSFG source publication\n";
+    ctx.setFrameGenerationSourceCount(44);
+    assert(ctx.frameGenSourceFrames.load() == 44);
+    std::cout << "PASS: WFG and Demon FG source counts paired with installed AHB, failed-import retry and unchanged LSFG source publication\n";
 }
 '''
     with tempfile.TemporaryDirectory() as directory:

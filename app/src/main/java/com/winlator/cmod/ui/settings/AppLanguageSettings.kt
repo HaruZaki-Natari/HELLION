@@ -34,6 +34,14 @@ import com.winlator.cmod.ui.UiStrings
 object AppLanguageSettings {
     val supportedTags: List<String> = listOf("", "en", "pt-BR")
 
+    @JvmStatic
+    fun ensureEnglishDefault(context: android.content.Context) {
+        val preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(context)
+        if (preferences.getBoolean("hellion_language_initialized", false)) return
+        preferences.edit().putBoolean("hellion_language_initialized", true).commit()
+        if (AppCompatDelegate.getApplicationLocales().isEmpty) select("en")
+    }
+
     fun select(tags: String) {
         require(tags in supportedTags)
         AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tags))

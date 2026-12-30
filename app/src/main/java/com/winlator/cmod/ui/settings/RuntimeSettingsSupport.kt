@@ -340,7 +340,9 @@ internal suspend fun installRuntimeComponent(
     val archive = File(context.cacheDir, "winz-${System.nanoTime()}")
     val downloaded = withContext(Dispatchers.IO) {
         try {
-            OkHttpClient().newCall(Request.Builder().url(profile.remoteUrl).build()).execute().use { response ->
+            if (profile.sha256 != null) {
+                com.winlator.cmod.contents.Downloader.downloadVerified(profile, archive, null)
+            } else OkHttpClient().newCall(Request.Builder().url(profile.remoteUrl).build()).execute().use { response ->
                 if (!response.isSuccessful || response.body == null) {
                     false
                 } else {
@@ -354,7 +356,7 @@ internal suspend fun installRuntimeComponent(
             false
         }
     }
-    if (!downloaded) return null
+    if (!downloaded) { archive.delete(); return null }
 
     val result = suspendCoroutine<String?> { continuation ->
         manager.extraContentFile(Uri.fromFile(archive), object : ContentsManager.OnInstallFinishedCallback {
@@ -363,6 +365,10 @@ internal suspend fun installRuntimeComponent(
             }
 
             override fun onSucceed(extracted: ContentProfile) {
+                if (profile.sha256 != null && (extracted.type != profile.type || extracted.verName != profile.verName || extracted.verCode != profile.verCode)) {
+                    continuation.resume(null)
+                    return
+                }
                 manager.finishInstallContent(extracted, object : ContentsManager.OnInstallFinishedCallback {
                     override fun onFailed(reason: ContentsManager.InstallFailedReason, error: Exception) {
                         continuation.resume(

@@ -711,13 +711,14 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
     }
 
     private static int frameGenEngineId(String engine) {
+        if ("demonfg".equals(engine)) return 3;
         if ("zerofg".equals(engine)) return 2;
         if ("wfg".equals(engine)) return 1;
         return 0;
     }
 
     private static boolean frameGenEngineNeedsCache(String engine) {
-        return !"wfg".equals(engine) && !"zerofg".equals(engine);
+        return frameGenEngineId(engine) == 0;
     }
 
     private void applyPendingFrameGeneration() {
@@ -761,6 +762,7 @@ public class VulkanXServerView extends XServerRendererView implements SurfaceHol
         synchronized (lock) {
             if (!pendingFrameGenEnabled && !effectiveFrameGenEnabled) {
                 pendingFrameGenEngine = "zerofg".equals(engine) ? "zerofg"
+                    : "demonfg".equals(engine) ? "demonfg"
                     : "wfg".equals(engine) ? "wfg" : "lsfg";
             }
         }

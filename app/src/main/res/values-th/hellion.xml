@@ -27,4 +27,7 @@
     <string name="hellion_theme_crimson_description">แดงปีศาจบนพื้นดำชาร์โคล</string>
     <string name="hellion_theme_obsidian_description">ดำ–เงินเรียบ ไม่มีสีแดงแทรก</string>
     <string name="hellion_theme_midnight_description">พื้นดำสนิท แต่งขาวอย่างพอดี</string>
+    <string name="hellion_demon_fg">Demon FG · 2x (ทดลอง)</string>
+    <string name="hellion_demon_fg_info">ใช้กับ Vulkan เท่านั้น แทรกภาพได้หนึ่งเฟรมระหว่างเฟรมจริง ตั้งเป้าไม่เกิน 60 FPS และพักการแทรกเมื่อเกมช้าลงหรือ GPU ใช้เวลานานเกินไป ค่าเดิมของระบบอื่นยังอยู่ครบ</string>
+    <string name="hellion_demon_fg_displayx">Demon FG ไม่ทำงานบน DisplayX กลับไปใช้ Vulkan เพื่อเปิดตัวนี้ หรือเลือกใช้ ZeroFG ที่นี่</string>
 </resources>

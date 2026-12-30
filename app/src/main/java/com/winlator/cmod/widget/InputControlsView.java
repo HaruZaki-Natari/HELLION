@@ -18,7 +18,6 @@ import android.graphics.Rect;
 import android.os.Handler;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.util.Log;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.PointerIcon;
@@ -44,6 +43,7 @@ import com.winlator.cmod.xserver.XServer;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
 
@@ -395,6 +395,7 @@ public class InputControlsView extends View {
     }
 
     public synchronized void setProfile(ControlsProfile profile) {
+        if (this.profile != null && this.profile != profile) this.profile.resetGamepadState();
         if (profile != null) {
             this.profile = profile;
             deselectAllElements();
@@ -407,6 +408,7 @@ public class InputControlsView extends View {
     }
 
     public void setShowTouchscreenControls(boolean showTouchscreenControls) {
+        if (!showTouchscreenControls && profile != null) profile.resetGamepadState();
         this.showTouchscreenControls = showTouchscreenControls;
     }
 
@@ -573,39 +575,15 @@ public class InputControlsView extends View {
 
 
     @Override
-    public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        Log.d("InputControlsView", "dispatchGenericMotionEvent called. Source: " + event.getSource());
-        return super.dispatchGenericMotionEvent(event);
-    }
-
-
-    @Override
     public boolean onGenericMotionEvent(MotionEvent event) {
-
-        Log.d("InputControlsView", "Motion event received. Source: " + event.getSource());
-        Log.d("InputControlsView", "Device ID: " + event.getDeviceId());
-        Log.d("InputControlsView", "Profile is " + (profile != null ? "set" : "null"));
-
-
-        if (!editMode && profile != null) {
-            // Retrieve the associated controller for this event
+        if (!editMode && profile != null && ExternalController.isJoystickDevice(event)) {
             ExternalController controller = profile.getController(event.getDeviceId());
-
             if (controller != null && controller.getControllerBindingCount() > 0
                     && controller.updateStateFromMotionEvent(event)) {
-                Log.d("InputEvent", "Event source: " + event.getSource());
-                Log.d("InputEvent", "Device ID: " + event.getDeviceId());
-                Log.d("InputEvent", "Action: " + event.getAction());
-
-                // Process joystick inputs for mouse movement and other bindings
                 processJoystickInput(controller);
-
-                // Return true to indicate the motion event was handled
                 return true;
             }
         }
-
-        // Pass the event to the super method if not handled
         return super.onGenericMotionEvent(event);
     }
 
@@ -632,8 +610,7 @@ public class InputControlsView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent event) {
-
-        boolean hapticsEnabled = preferences.getBoolean("touchscreen_haptics_enabled", true);
+        if (!editMode && !showTouchscreenControls) return false;
 
         // Do not let the auto-hide runnable hide controls while a finger is still down.
         // This fixes controls disappearing under load or while holding a stick/button.
@@ -686,6 +663,7 @@ public class InputControlsView extends View {
             switch (actionMasked) {
                 case MotionEvent.ACTION_DOWN:
                 case MotionEvent.ACTION_POINTER_DOWN: {
+                    boolean hapticsEnabled = preferences.getBoolean("touchscreen_haptics_enabled", true);
                     float x = event.getX(actionIndex);
                     float y = event.getY(actionIndex);
 
@@ -721,6 +699,7 @@ public class InputControlsView extends View {
                 }
                 case MotionEvent.ACTION_MOVE: {
                     boolean forwardedToTouchpad = false;
+                    List<ControlElement> elements = profile.getElements();
                     for (byte i = 0, count = (byte)event.getPointerCount(); i < count; i++) {
                         float x = event.getX(i);
                         float y = event.getY(i);
@@ -728,19 +707,19 @@ public class InputControlsView extends View {
 
                         handled = false;
                         ControlElement heldSwipe = null;
-                        for (ControlElement element : profile.getElements()) {
-                            if (element.isSwipeEnabled() && element.isHoldingPointer(pid)) {
-                                heldSwipe = element;
-                            }
+                        for (int index = 0; index < elements.size(); index++) {
+                            ControlElement element = elements.get(index);
+                            if (!element.isHoldingPointer(pid)) continue;
+                            if (element.isSwipeEnabled()) heldSwipe = element;
                             if (element.handleTouchMove(pid, x, y)) handled = true;
                         }
                         if (heldSwipe != null && !heldSwipe.containsPoint(x, y)) {
-                            for (ControlElement target : profile.getElements()) {
+                            for (ControlElement target : elements) {
                                 if (target != heldSwipe && target.isSwipeEnabled() && target.containsPoint(x, y)) {
                                     heldSwipe.handleTouchUp(pid);
                                     if (target.handleTouchDown(pid, x, y)) {
                                         handled = true;
-                                        if (hapticsEnabled) {
+                                        if (preferences.getBoolean("touchscreen_haptics_enabled", true)) {
                                             performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY);
                                         }
                                     }

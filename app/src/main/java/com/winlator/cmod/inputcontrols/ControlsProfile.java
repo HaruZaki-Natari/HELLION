@@ -29,6 +29,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     private boolean elementsLoaded = false;
     private boolean controllersLoaded = false;
     private boolean virtualGamepad = false;
+    private JSONArray pendingElements;
     private final Context context;
     private GamepadState gamepadState;
 
@@ -62,12 +63,46 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     }
 
     public boolean isVirtualGamepad() {
+        if (!elementsLoaded && pendingElements == null) readElementData();
         return virtualGamepad;
+    }
+
+    private void readElementData() {
+        pendingElements = new JSONArray();
+        virtualGamepad = false;
+        File file = getProfileFile(context, id);
+        if (!file.isFile()) return;
+        try {
+            JSONObject data = new JSONObject(FileUtils.readString(file));
+            themeColor = data.optInt("themeColor", themeColor);
+            pendingElements = data.getJSONArray("elements");
+            virtualGamepad = containsGamepadBinding(pendingElements);
+        } catch (JSONException ignored) {}
+    }
+
+    static boolean containsGamepadBinding(JSONArray controls) {
+        for (int index = 0; index < controls.length(); index++) {
+            JSONObject control = controls.optJSONObject(index);
+            JSONArray bindings = control == null ? null : control.optJSONArray("bindings");
+            if (bindings == null) continue;
+            for (int slot = 0; slot < bindings.length(); slot++) {
+                String name = bindings.optString(slot);
+                if (!name.startsWith("GAMEPAD_")) continue;
+                try {
+                    if (Binding.fromString(name).isGamepad()) return true;
+                } catch (IllegalArgumentException ignored) {}
+            }
+        }
+        return false;
     }
 
     public GamepadState getGamepadState() {
         if (gamepadState == null) gamepadState = new GamepadState();
         return gamepadState;
+    }
+
+    public void resetGamepadState() {
+        gamepadState = null;
     }
 
     public ExternalController addController(String id) {
@@ -125,6 +160,7 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
                 elementsJSONArray = profileJSONObject.getJSONArray("elements");
             }
             else for (ControlElement element : elements) elementsJSONArray.put(element.toJSONObject());
+            virtualGamepad = containsGamepadBinding(elementsJSONArray);
             data.put("elements", elementsJSONArray);
 
             JSONArray controllersJSONArray = new JSONArray();
@@ -206,15 +242,11 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
     public void loadElements(InputControlsView inputControlsView) {
         elements.clear();
         elementsLoaded = false;
-        virtualGamepad = false;
-
-        File file = getProfileFile(context, id);
-        if (!file.isFile()) return;
+        if (pendingElements == null) readElementData();
+        JSONArray elementsJSONArray = pendingElements;
+        pendingElements = null;
 
         try {
-            JSONObject profileJSONObject = new JSONObject(FileUtils.readString(file));
-            if (profileJSONObject.has("themeColor")) themeColor = profileJSONObject.getInt("themeColor");
-            JSONArray elementsJSONArray = profileJSONObject.getJSONArray("elements");
             for (int i = 0; i < elementsJSONArray.length(); i++) {
                 JSONObject elementJSONObject = elementsJSONArray.getJSONObject(i);
                 ControlElement element = new ControlElement(inputControlsView);
@@ -246,15 +278,14 @@ public class ControlsProfile implements Comparable<ControlsProfile> {
                 if (elementJSONObject.has("customIconPath")) element.setCustomIconPath(elementJSONObject.getString("customIconPath"));
                 if (elementJSONObject.has("customThumbPath")) element.setCustomThumbPath(elementJSONObject.getString("customThumbPath"));
 
-                boolean hasGamepadBinding = true;
                 JSONArray bindingsJSONArray = elementJSONObject.getJSONArray("bindings");
                 for (int j = 0; j < bindingsJSONArray.length(); j++) {
-                    Binding binding = Binding.fromString(bindingsJSONArray.getString(j));
-                    element.setBindingAt(j, Binding.fromString(bindingsJSONArray.getString(j)));
-                    if (!binding.isGamepad()) hasGamepadBinding = false;
+                    try {
+                        element.setBindingAt(j, Binding.fromString(bindingsJSONArray.getString(j)));
+                    } catch (IllegalArgumentException ignored) {
+                        element.setBindingAt(j, Binding.NONE);
+                    }
                 }
-
-                if (!virtualGamepad && hasGamepadBinding) virtualGamepad = true;
                 elements.add(element);
             }
             elementsLoaded = true;

@@ -716,8 +716,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
             }
         }
 
-        String controlsProfile = shortcut != null ? shortcut.getExtra("controlsProfile", "") : "";
-
         createNotifcationChannel();
 
         Intent notificationIntent = new Intent(this, XServerDisplayActivity.class);
@@ -738,11 +736,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
         Runnable runnable = () -> {
             if (exiting.get()) return;
             setupUI();
+            restoreInputControls();
             setupSidebarInputControls();
-            if (controlsProfile.isEmpty()) {
-
-                simulateConfirmInputControlsDialog();
-            }
             Executors.newSingleThreadExecutor().execute(() -> {
                 synchronized (startupLock) {
                     if (exiting.get()) return;
@@ -1686,18 +1681,19 @@ public class XServerDisplayActivity extends AppCompatActivity {
             if (frameGenTargetRate < -1) frameGenTargetRate = -1;
             if (frameGenFlowScale < 25 || frameGenFlowScale > 100) frameGenFlowScale = 70;
             float panelRefreshRate = getWindowManager().getDefaultDisplay().getRefreshRate();
+            String containerEngine = container != null ? container.getExtra("frameGenEngine", "zerofg") : "zerofg";
+            String frameGenEngine = shortcut != null
+                    ? shortcut.getExtra("frameGenEngine", containerEngine) : containerEngine;
 
             if (supportsVulkanRendererEffects()) {
                 VulkanRendererControls vkRenderer = (VulkanRendererControls) renderer;
                 vkRenderer.setFilterMode(shortcut != null ? shortcut.getRendererFilterMode()
                         : (container != null ? container.getRendererFilterMode() : 0));
 
-                String containerEngine = container != null ? container.getExtra("frameGenEngine", "zerofg") : "zerofg";
-                String frameGenEngine = shortcut != null
-                        ? shortcut.getExtra("frameGenEngine", containerEngine) : containerEngine;
                 String resolvedEngine = "lsfg".equals(frameGenEngine) ? "lsfg"
+                        : "demonfg".equals(frameGenEngine) ? "demonfg"
                         : "wfg".equals(frameGenEngine) ? "wfg" : "zerofg";
-                boolean noCacheNeeded = "wfg".equals(resolvedEngine) || "zerofg".equals(resolvedEngine);
+                boolean noCacheNeeded = !"lsfg".equals(resolvedEngine);
                 vkRenderer.setFrameGenerationEngine(resolvedEngine);
                 File frameGenCache = frameGenRequested && !noCacheNeeded
                         ? LosslessScaling.resolveCacheFile(this, true) : null;
@@ -1711,6 +1707,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                         frameGenMultiplier, frameGenTargetRate, frameGenFlowScale,
                         panelRefreshRate);
             } else if (useDisplayX) {
+                if ("demonfg".equals(frameGenEngine)) frameGenRequested = false;
                 if (renderer instanceof com.winlator.cmod.widget.NativeX11View) {
                     com.winlator.cmod.widget.NativeX11View nx = (com.winlator.cmod.widget.NativeX11View) renderer;
                     nx.setFrameGenerationEngine("zerofg");
@@ -1809,13 +1806,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
         }
 
         if (shortcut != null) {
-            String controlsProfile = shortcut.getExtra("controlsProfile");
-            if (!controlsProfile.isEmpty()) {
-                ControlsProfile profile = inputControlsManager.getProfile(Integer.parseInt(controlsProfile));
-                if (profile != null)
-                    showInputControls(profile);
-            }
-
             String simTouchScreen = shortcut.getExtra("simTouchScreen");
             touchpadView.setSimTouchScreen(simTouchScreen.equals("1"));
             if (simulateTouchScreen) {
@@ -1932,8 +1922,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 drawerLayout.closeDrawers();
             });
         }
-
-        setupSidebarInputControls();
 
         View btSubVibration = findViewById(R.id.BTSubVibration);
         if (btSubVibration != null) {
@@ -2975,6 +2963,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
         Spinner spFrameGenEngine = findViewById(R.id.SPFrameGenEngine);
         final boolean[] switchingFrameGen = {false};
         java.util.function.Function<String, String> frameGenLabel = engine -> {
+            if ("demonfg".equals(engine)) return getString(R.string.hellion_demon_fg);
             if ("zerofg".equals(engine)) return "ZeroFG Frame Generation";
             if ("wfg".equals(engine)) return "WFG Frame Generation";
             return getString(R.string.sidebar_lsfg_frame_generation);
@@ -3094,9 +3083,11 @@ public class XServerDisplayActivity extends AppCompatActivity {
                         String.valueOf(frameGenQualityValues[qualityPos]);
                     putActiveGameExtra("frameGen", frameGenEnabledValue);
                     putActiveGameExtra("frameGenEngine", fgControls.getFrameGenerationEngine());
-                    putActiveGameExtra("frameGenMultiplier", frameGenMultiplierValue);
-                    putActiveGameExtra("frameGenTargetRate", frameGenTargetValue);
-                    putActiveGameExtra("frameGenFlowScale", frameGenQualityValue);
+                    if (!"demonfg".equals(fgControls.getFrameGenerationEngine())) {
+                        putActiveGameExtra("frameGenMultiplier", frameGenMultiplierValue);
+                        putActiveGameExtra("frameGenTargetRate", frameGenTargetValue);
+                        putActiveGameExtra("frameGenFlowScale", frameGenQualityValue);
+                    }
                 }
                 if (shortcut != null) shortcut.saveData();
                 else container.saveData();
@@ -3148,13 +3139,15 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 if (!fgControls.isFrameGenerationRequested()) return 0;
                 if (!isVulkanRenderer) return 1; // DisplayX: 0=Off, 1=ZeroFG
                 String eng = fgControls.getFrameGenerationEngine();
+                if ("demonfg".equals(eng)) return 4;
                 if ("wfg".equals(eng)) return 3;
                 if ("lsfg".equals(eng)) return 2;
                 return 1;
             };
 
             Runnable updateFrameGenVisibility = () -> {
-                boolean enabled = swEnableFrameGen != null && swEnableFrameGen.isChecked();
+                boolean enabled = swEnableFrameGen != null && swEnableFrameGen.isChecked()
+                    && !"demonfg".equals(fgControls.getFrameGenerationEngine());
                 if (spFrameGenEngine != null && spFrameGenEngine.getAdapter() != null) {
                     int selection = engineSelectionFor.get();
                     if (spFrameGenEngine.getSelectedItemPosition() != selection)
@@ -3171,6 +3164,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                         enabled && fixedMultiplier ? View.VISIBLE : View.GONE);
             };
             Runnable applyFrameGenSettings = () -> {
+                if ("demonfg".equals(fgControls.getFrameGenerationEngine())) return;
                 if (switchingFrameGen[0] || swEnableFrameGen == null || !swEnableFrameGen.isChecked()) return;
                 int modePos = spFrameGenMode != null
                     ? spFrameGenMode.getSelectedItemPosition() : 1;
@@ -3204,7 +3198,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 previousFrameGenSelections[0] = mode;
                 previousFrameGenSelections[1] = multiplier;
                 previousFrameGenSelections[2] = quality;
-                if (swEnableFrameGen != null && swEnableFrameGen.isChecked()) {
+                if (swEnableFrameGen != null && swEnableFrameGen.isChecked() &&
+                        !"demonfg".equals(fgControls.getFrameGenerationEngine())) {
                     applyFrameGenSettings.run();
                     saveSidebarFrameGenerationSettings(
                         fgControls.getFrameGenerationMultiplier(),
@@ -3239,7 +3234,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                 swEnableFrameGen.setOnCheckedChangeListener((button, checked) -> {
                     if (updatingFrameGenSwitch[0] || switchingFrameGen[0]) return;
                     String curEngine = fgControls.getFrameGenerationEngine();
-                    boolean needsDll = !"wfg".equals(curEngine) && !"zerofg".equals(curEngine);
+                    boolean needsDll = "lsfg".equals(curEngine);
                     if (checked && needsDll && LosslessScaling.getStatus(this, true) !=
                             LosslessScaling.STATUS_OK) {
                         updatingFrameGenSwitch[0] = true;
@@ -3283,7 +3278,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
                 if (spFrameGenEngine != null) {
                     String[] engineLabels = isVulkanRenderer
-                        ? new String[]{getString(R.string.ui_off), "ZeroFG", "LSFG", "WFG"}
+                        ? new String[]{getString(R.string.ui_off), "ZeroFG", "LSFG", "WFG", getString(R.string.hellion_demon_fg)}
                         : new String[]{getString(R.string.ui_off), "ZeroFG"};
                     ArrayAdapter<String> adapter = createSidebarSpinnerAdapter(engineLabels);
                     adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
@@ -3305,7 +3300,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
                                 saveSidebarFrameGenerationEngine("zerofg", fgControls.isFrameGenerationRequested());
                                 return;
                             }
-                            String next = pos == 3 ? "wfg" : pos == 2 ? "lsfg" : "zerofg";
+                            String next = pos == 4 ? "demonfg" : pos == 3 ? "wfg" : pos == 2 ? "lsfg" : "zerofg";
                             if (next.equals(fgControls.getFrameGenerationEngine())) {
                                 swEnableFrameGen.setChecked(true);
                                 return;
@@ -3446,7 +3441,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
 
     }
 
-        private void setupSidebarInputControls() {
+    private void setupSidebarInputControls() {
         if (inputControlsView == null || inputControlsManager == null) return;
 
         Spinner spInputControlsProfile = findViewById(R.id.SPInputControlsProfile);
@@ -3501,7 +3496,6 @@ public class XServerDisplayActivity extends AppCompatActivity {
             if (swShowTouchscreenControls != null) {
                 boolean showControls = swShowTouchscreenControls.isChecked();
                 inputControlsView.setShowTouchscreenControls(showControls);
-                preferences.edit().putBoolean("show_touchscreen_controls_enabled", showControls).apply();
             }
 
             boolean isTimeoutEnabled = swEnableTimeout != null && swEnableTimeout.isChecked();
@@ -3509,8 +3503,7 @@ public class XServerDisplayActivity extends AppCompatActivity {
             SharedPreferences.Editor editor = preferences.edit();
             editor.putBoolean("touchscreen_timeout_enabled", isTimeoutEnabled);
             editor.putBoolean("touchscreen_haptics_enabled", isHapticsEnabled);
-            editor.putInt("selected_profile_index", spInputControlsProfile.getSelectedItemPosition() - 1);
-            editor.apply();
+            editor.putBoolean("show_touchscreen_controls_enabled", inputControlsView.isShowTouchscreenControls());
 
             int position = spInputControlsProfile.getSelectedItemPosition();
             ArrayList<ControlsProfile> profiles = inputControlsManager.getProfiles();
@@ -3521,6 +3514,8 @@ public class XServerDisplayActivity extends AppCompatActivity {
             } else {
                 hideInputControls();
             }
+            editor.putInt("selected_profile_id", selectedProfile == null ? 0 : selectedProfile.id);
+            editor.remove("selected_profile_index").apply();
             persistControlsProfileToShortcut(selectedProfile);
 
             if (isTimeoutEnabled && inputControlsView.getVisibility() == View.VISIBLE) {
@@ -3530,14 +3525,12 @@ public class XServerDisplayActivity extends AppCompatActivity {
             }
         };
 
-        final boolean[] sidebarProfileSpinnerReady = {false};
+        final int[] lastPosition = {spInputControlsProfile.getSelectedItemPosition()};
         spInputControlsProfile.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (!sidebarProfileSpinnerReady[0]) {
-                    sidebarProfileSpinnerReady[0] = true;
-                    return;
-                }
+                if (lastPosition[0] == position) return;
+                lastPosition[0] = position;
                 applySidebarInputControls.run();
             }
 
@@ -3748,38 +3741,30 @@ public class XServerDisplayActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void simulateConfirmInputControlsDialog() {
-
-        boolean isShowTouchscreenControls = preferences.getBoolean("show_touchscreen_controls_enabled", false);
-
-        inputControlsView.setShowTouchscreenControls(isShowTouchscreenControls);
-
-        boolean isTimeoutEnabled = preferences.getBoolean("touchscreen_timeout_enabled", false);
-        boolean isHapticsEnabled = preferences.getBoolean("touchscreen_haptics_enabled", false);
-
-        SharedPreferences.Editor editor = preferences.edit();
-        editor.putBoolean("touchscreen_timeout_enabled", isTimeoutEnabled);
-        editor.putBoolean("touchscreen_haptics_enabled", isHapticsEnabled);
-        editor.apply();
-
-        int selectedProfileIndex = preferences.getInt("selected_profile_index", -1);
-
-        if (selectedProfileIndex >= 0 && selectedProfileIndex < inputControlsManager.getProfiles().size()) {
-
-            ControlsProfile profile = inputControlsManager.getProfiles().get(selectedProfileIndex);
-            showInputControls(profile);
+    private void restoreInputControls() {
+        ArrayList<ControlsProfile> profiles = inputControlsManager.getProfiles(true);
+        String shortcutProfile = shortcut == null ? "" : shortcut.getExtra("controlsProfile", "");
+        int profileId = 0;
+        if (!shortcutProfile.isEmpty()) {
+            try {
+                profileId = Integer.parseInt(shortcutProfile);
+            } catch (NumberFormatException ignored) {}
+        } else if (preferences.contains("selected_profile_id")) {
+            profileId = preferences.getInt("selected_profile_id", 0);
         } else {
-
+            int index = preferences.getInt("selected_profile_index", -1);
+            if (index >= 0 && index < profiles.size()) profileId = profiles.get(index).id;
+            preferences.edit().putInt("selected_profile_id", profileId).remove("selected_profile_index").apply();
+        }
+        ControlsProfile profile = profileId > 0 ? inputControlsManager.getProfile(profileId) : null;
+        if (profile == null) {
             hideInputControls();
+            return;
         }
-
-        if (isTimeoutEnabled && inputControlsView.getVisibility() == View.VISIBLE) {
-            startTouchscreenTimeout();
-        } else {
-            touchpadView.setOnTouchListener(null);
-        }
-
-        Log.d("XServerDisplayActivity", "Input controls simulated confirmation executed.");
+        inputControlsView.setShowTouchscreenControls(!shortcutProfile.isEmpty()
+                || preferences.getBoolean("show_touchscreen_controls_enabled", true));
+        showInputControls(profile);
+        if (preferences.getBoolean("touchscreen_timeout_enabled", false)) startTouchscreenTimeout();
     }
 
     private void startTouchscreenTimeout() {

@@ -169,21 +169,19 @@ public class ExternalController {
         return obj instanceof ExternalController ? ((ExternalController)obj).id.equals(this.id) : super.equals(obj);
     }
 
-    private void processJoystickInput(MotionEvent event, int historyPos) {
-        state.thumbLX = getCenteredAxis(event, MotionEvent.AXIS_X, historyPos);
-        state.thumbLY = getCenteredAxis(event, MotionEvent.AXIS_Y, historyPos);
-        state.thumbRX = getCenteredAxis(event, MotionEvent.AXIS_Z, historyPos);
-        state.thumbRY = getCenteredAxis(event, MotionEvent.AXIS_RZ, historyPos);
+    private void processJoystickInput(MotionEvent event) {
+        InputDevice device = event.getDevice();
+        state.thumbLX = getStickAxis(device, event, MotionEvent.AXIS_X);
+        state.thumbLY = getStickAxis(device, event, MotionEvent.AXIS_Y);
+        state.thumbRX = getStickAxis(device, event, MotionEvent.AXIS_Z);
+        state.thumbRY = getStickAxis(device, event, MotionEvent.AXIS_RZ);
 
-        if (historyPos == -1) {
-            float axisX = getCenteredAxis(event, MotionEvent.AXIS_HAT_X, historyPos);
-            float axisY = getCenteredAxis(event, MotionEvent.AXIS_HAT_Y, historyPos);
-
-            state.dpad[0] = axisY == -1.0f && Math.abs(state.thumbLY) < ControlElement.STICK_DEAD_ZONE;
-            state.dpad[1] = axisX == 1.0f && Math.abs(state.thumbLX) < ControlElement.STICK_DEAD_ZONE;
-            state.dpad[2] = axisY == 1.0f && Math.abs(state.thumbLY) < ControlElement.STICK_DEAD_ZONE;
-            state.dpad[3] = axisX == -1.0f && Math.abs(state.thumbLX) < ControlElement.STICK_DEAD_ZONE;
-        }
+        float axisX = event.getAxisValue(MotionEvent.AXIS_HAT_X);
+        float axisY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        state.dpad[0] = axisY == -1.0f && Math.abs(state.thumbLY) < ControlElement.STICK_DEAD_ZONE;
+        state.dpad[1] = axisX == 1.0f && Math.abs(state.thumbLX) < ControlElement.STICK_DEAD_ZONE;
+        state.dpad[2] = axisY == 1.0f && Math.abs(state.thumbLY) < ControlElement.STICK_DEAD_ZONE;
+        state.dpad[3] = axisX == -1.0f && Math.abs(state.thumbLX) < ControlElement.STICK_DEAD_ZONE;
     }
 
 
@@ -326,43 +324,11 @@ public class ExternalController {
 
 
 
-//    public boolean updateStateFromMotionEvent(MotionEvent event) {
-//        if (isJoystickDevice(event)) {
-//            // Check if the event contains trigger axis data
-//            boolean hasTriggerData = event.getAxisValue(MotionEvent.AXIS_LTRIGGER) != 0f ||
-//                    event.getAxisValue(MotionEvent.AXIS_RTRIGGER) != 0f ||
-//                    event.getAxisValue(MotionEvent.AXIS_BRAKE) != 0f ||
-//                    event.getAxisValue(MotionEvent.AXIS_GAS) != 0f;
-//
-//            if (hasTriggerData) {
-////                SharedPreferences preferences = PreferenceManager.getDefaultSharedPreferences(context);
-////                triggerType = (byte) preferences.getInt("trigger_type", TRIGGER_IS_BUTTON);
-//
-//                if (triggerType == TRIGGER_IS_AXIS) {
-////                    Log.d("ExternalController", "triggerType is " + triggerType);
-//                    processTriggerButton(event);
-//                }
-//            }
-//
-//            int historySize = event.getHistorySize();
-//            for (int i = 0; i < historySize; i++) {
-//                processJoystickInput(event, i);
-//            }
-//            processJoystickInput(event, -1);
-//            return true;
-//        }
-//        return false;
-//    }
-
     public boolean updateStateFromMotionEvent(MotionEvent event) {
-        if (isJoystickDevice(event)) {
-            processTriggerButton(event);
-            int historySize = event.getHistorySize();
-            for (int i = 0; i < historySize; i++) processJoystickInput(event, i);
-            processJoystickInput(event, -1);
-            return true;
-        }
-        return false;
+        if (!isJoystickDevice(event)) return false;
+        processTriggerButton(event);
+        processJoystickInput(event);
+        return true;
     }
 
 
@@ -560,27 +526,13 @@ public class ExternalController {
     }
 
 
-    public float getCenteredAxis(MotionEvent event, int axis, int historyPos) {
-        if (axis == MotionEvent.AXIS_HAT_X || axis == MotionEvent.AXIS_HAT_Y) {
-            float value = event.getAxisValue(axis);
-            return Math.abs(value) == 1.0f ? value : 0.0f;
-        }
-
-        InputDevice device = event.getDevice();
+    private static float getStickAxis(InputDevice device, MotionEvent event, int axis) {
         if (device == null) return 0.0f;
         InputDevice.MotionRange range = device.getMotionRange(axis, event.getSource());
         if (range == null) return 0.0f;
-
-        float flat = range.getFlat();
-        float value = historyPos < 0 ? event.getAxisValue(axis) : event.getHistoricalAxisValue(axis, historyPos);
-
-        if (Math.abs(value) <= flat) return 0.0f;
-
-        if (axis == MotionEvent.AXIS_X || axis == MotionEvent.AXIS_Y || axis == MotionEvent.AXIS_Z || axis == MotionEvent.AXIS_RZ) {
-             return Math.abs(value) >= ControlElement.STICK_DEAD_ZONE ? value : 0.0f;
-        }
-
-        return 0.0f;
+        float value = event.getAxisValue(axis);
+        if (Math.abs(value) <= range.getFlat()) return 0.0f;
+        return Math.abs(value) >= ControlElement.STICK_DEAD_ZONE ? value : 0.0f;
     }
 
 

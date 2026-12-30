@@ -106,6 +106,30 @@ public class AppLanguageSettingsTest {
         assertEquals("Locais de saves detectados: 2.", UiStrings.get(R.string.ui_detected_1_s_save_location_2_s, 2));
     }
 
+    @Test public void freshHellionDefaultIsEnglishAndSubsequentSystemChoiceIsPreserved() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(app);
+        preferences.edit().remove("hellion_language_initialized").commit();
+        select("");
+        AppLanguageSettings.ensureEnglishDefault(app);
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("en", AppCompatDelegate.getApplicationLocales().toLanguageTags());
+        select("");
+        AppLanguageSettings.ensureEnglishDefault(app);
+        assertTrue(AppCompatDelegate.getApplicationLocales().isEmpty());
+        preferences.edit().remove("hellion_language_initialized").commit();
+    }
+
+    @Test public void englishDefaultDoesNotReplaceAnExistingExplicitLanguage() {
+        android.content.Context app = RuntimeEnvironment.getApplication();
+        android.content.SharedPreferences preferences = androidx.preference.PreferenceManager.getDefaultSharedPreferences(app);
+        preferences.edit().remove("hellion_language_initialized").commit();
+        select("pt-BR");
+        AppLanguageSettings.ensureEnglishDefault(app);
+        assertEquals("pt-BR", AppCompatDelegate.getApplicationLocales().toLanguageTags());
+        preferences.edit().remove("hellion_language_initialized").commit();
+    }
+
     @Test @Config(qualifiers = "de-rDE")
     public void unsupportedAndroidLanguageFallsBackToEnglish() {
         assertEquals("Run", UiStrings.get(R.string.run));

@@ -65,6 +65,7 @@ public class ContentsFragment extends Fragment {
     private Spinner sContentType;
 
     private boolean isDarkMode;
+    private boolean componentDownloadInFlight;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -209,6 +210,9 @@ public class ContentsFragment extends Fragment {
             }
             final Activity activity = requireActivity();
             final Context appContext = requireContext().getApplicationContext();
+            final String expectedType = data.getStringExtra("hellionExpectedType");
+            final File downloadedArchive = data.getBooleanExtra("hellionDownloaded", false)
+                    ? new File(selectedFile.getPath()) : null;
             PreloaderDialog preloaderDialog = new PreloaderDialog(activity);
             preloaderDialog.showOnUiThread(R.string.installing_content);
             try {
@@ -217,6 +221,7 @@ public class ContentsFragment extends Fragment {
 
                     @Override
                     public void onFailed(ContentsManager.InstallFailedReason reason, Exception e) {
+                        if (downloadedArchive != null) downloadedArchive.delete();
                         int msgId = switch (reason) {
                             case ERROR_BADTAR -> R.string.file_cannot_be_recognied;
                             case ERROR_NOPROFILE -> R.string.profile_not_found_in_content;
@@ -232,6 +237,16 @@ public class ContentsFragment extends Fragment {
                     @Override
                     public void onSucceed(ContentProfile profile) {
                         if (isExtracting) {
+                            if (downloadedArchive != null) downloadedArchive.delete();
+                            if (expectedType != null && (!expectedType.equals(profile.type.toString())
+                                    || !data.getStringExtra("hellionExpectedVersion").equals(profile.verName)
+                                    || data.getIntExtra("hellionExpectedCode", -1) != profile.verCode)) {
+                                activity.runOnUiThread(() -> {
+                                    preloaderDialog.closeOnUiThread();
+                                    if (isAdded()) ContentDialog.alert(getContext(), "Package profile does not match the selected catalog entry. Installation blocked.", null);
+                                });
+                                return;
+                            }
                             ContentsManager.OnInstallFinishedCallback callback1 = this;
                             requireActivity().runOnUiThread(() -> {
                                 ContentInfoDialog dialog = new ContentInfoDialog(getContext(), profile);
@@ -515,27 +530,45 @@ public class ContentsFragment extends Fragment {
                     downloadOpenGL(profile);
                     return;
                 }
-                holder.ibDownload.setVisibility(View.GONE);
-                holder.progressBar.setVisibility(View.VISIBLE);
-
-                Intent intent = new Intent();
-                intent.setData(Uri.parse(profile.remoteUrl));
-                DownloadProgressDialog downloadDialog = new DownloadProgressDialog(requireActivity());
-                downloadDialog.show(R.string.downloading_file);
-                new Thread(() -> {
-                    long timestamp = System.currentTimeMillis();
-                    File output = new File(getContext().getCacheDir(), "temp_" + timestamp);
-                    if (Downloader.downloadFile(profile.remoteUrl, output, progress ->
-                            requireActivity().runOnUiThread(() -> downloadDialog.setProgress(progress)))) {
-                        intent.setData(Uri.parse(output.getAbsolutePath()));
-                    }
-                    getActivity().runOnUiThread(() -> {
-                        downloadDialog.close();
-                        holder.progressBar.setVisibility(View.GONE);
-                        holder.ibDownload.setVisibility(View.VISIBLE);
-                        onActivityResult(MainActivity.OPEN_FILE_REQUEST_CODE, Activity.RESULT_OK, intent);
-                    });
-                }).start();
+                if (componentDownloadInFlight) return;
+                String notice = profile.sha256 == null
+                        ? "This legacy feed has no pinned SHA-256. Only install packages from publishers you trust."
+                        : profile.publisher + "\n" + profile.architecture + "\n" + profile.desc
+                        + "\nSHA-256: " + profile.sha256;
+                ContentDialog.confirm(getContext(), notice + "\n\nDownload " + profile.verName + "?", () -> {
+                    if (componentDownloadInFlight || !isAdded()) return;
+                    componentDownloadInFlight = true;
+                    final Activity activity = requireActivity();
+                    final Context app = activity.getApplicationContext();
+                    holder.ibDownload.setVisibility(View.GONE);
+                    holder.progressBar.setVisibility(View.VISIBLE);
+                    DownloadProgressDialog downloadDialog = new DownloadProgressDialog(activity);
+                    downloadDialog.show(R.string.downloading_file);
+                    new Thread(() -> {
+                        File output = new File(app.getCacheDir(), "hellion_component_" + java.util.UUID.randomUUID() + ".wcp");
+                        com.winlator.cmod.core.Callback<Integer> progress = value -> activity.runOnUiThread(() -> {
+                            if (!activity.isDestroyed()) downloadDialog.setProgress(value);
+                        });
+                        boolean success = profile.sha256 != null ? Downloader.downloadVerified(profile, output, progress)
+                                : Downloader.downloadFile(profile.remoteUrl, output, progress);
+                        activity.runOnUiThread(() -> {
+                            componentDownloadInFlight = false;
+                            downloadDialog.close();
+                            holder.progressBar.setVisibility(View.GONE);
+                            holder.ibDownload.setVisibility(View.VISIBLE);
+                            if (!isAdded() || getView() == null || activity.isDestroyed()) { output.delete(); return; }
+                            if (!success) {
+                                output.delete();
+                                ContentDialog.alert(getContext(), "Download failed or verification rejected the file. Nothing was installed. Check your connection and free storage.", null);
+                                return;
+                            }
+                            Intent intent = new Intent().setData(Uri.fromFile(output)).putExtra("hellionDownloaded", true);
+                            if (profile.sha256 != null) intent.putExtra("hellionExpectedType", profile.type.toString())
+                                    .putExtra("hellionExpectedVersion", profile.verName).putExtra("hellionExpectedCode", profile.verCode);
+                            onActivityResult(MainActivity.OPEN_FILE_REQUEST_CODE, Activity.RESULT_OK, intent);
+                        });
+                    }, "hellion-component-download").start();
+                });
             });
         }
 

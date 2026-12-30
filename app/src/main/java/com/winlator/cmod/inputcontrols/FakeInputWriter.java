@@ -58,6 +58,7 @@ public class FakeInputWriter {
     private FileChannel channel;
     private final ByteBuffer buffer;
     private boolean isOpen = false;
+    private boolean initialSnapshot;
     private volatile boolean destroyed = false;
 
     private final boolean[] prevButtonStates = new boolean[12];
@@ -90,6 +91,7 @@ public class FakeInputWriter {
             raf.seek(raf.length());
             channel = raf.getChannel();
             isOpen = true;
+            initialSnapshot = true;
             Log.i(TAG, "Opened fake input: " + eventFile.getAbsolutePath());
             return true;
         } catch (IOException e) {
@@ -182,7 +184,7 @@ public class FakeInputWriter {
             writeEvent(EV_SYN, SYN_REPORT, 0);
             buffer.flip();
             try {
-                channel.write(buffer);
+                while (buffer.hasRemaining()) channel.write(buffer);
             } catch (IOException e) {
                 Log.e(TAG, "Reset write error: " + e.getMessage());
             }
@@ -219,7 +221,7 @@ public class FakeInputWriter {
     private void writeButton(int idx, boolean pressed) {
         if (idx < 0 || idx >= BUTTON_MAP.length)
             return;
-        if (prevButtonStates[idx] == pressed)
+        if (!initialSnapshot && prevButtonStates[idx] == pressed)
             return;
         prevButtonStates[idx] = pressed;
         writeEvent(EV_MSC, MSC_SCAN, BUTTON_MAP[idx]);
@@ -252,19 +254,19 @@ public class FakeInputWriter {
         int rx = (int) (state.thumbRX * 32767);
         int ry = (int) (state.thumbRY * 32767);
 
-        if (lx != prevThumbLX) {
+        if (initialSnapshot || lx != prevThumbLX) {
             prevThumbLX = lx;
             writeEvent(EV_ABS, ABS_X, lx);
         }
-        if (ly != prevThumbLY) {
+        if (initialSnapshot || ly != prevThumbLY) {
             prevThumbLY = ly;
             writeEvent(EV_ABS, ABS_Y, ly);
         }
-        if (rx != prevThumbRX) {
+        if (initialSnapshot || rx != prevThumbRX) {
             prevThumbRX = rx;
             writeEvent(EV_ABS, ABS_RX, rx);
         }
-        if (ry != prevThumbRY) {
+        if (initialSnapshot || ry != prevThumbRY) {
             prevThumbRY = ry;
             writeEvent(EV_ABS, ABS_RY, ry);
         }
@@ -272,11 +274,11 @@ public class FakeInputWriter {
         // L2 and R2 (Triggers)
         int tl = (int) (state.triggerL * 255);
         int tr = (int) (state.triggerR * 255);
-        if (tl != prevTriggerL) {
+        if (initialSnapshot || tl != prevTriggerL) {
             prevTriggerL = tl;
             writeEvent(EV_ABS, ABS_BRAKE, tl);
         }
-        if (tr != prevTriggerR) {
+        if (initialSnapshot || tr != prevTriggerR) {
             prevTriggerR = tr;
             writeEvent(EV_ABS, ABS_GAS, tr);
         }
@@ -284,11 +286,11 @@ public class FakeInputWriter {
         // D-pad
         int hatX = state.dpad[3] ? -1 : (state.dpad[1] ? 1 : 0);
         int hatY = state.dpad[0] ? -1 : (state.dpad[2] ? 1 : 0);
-        if (hatX != prevHatX) {
+        if (initialSnapshot || hatX != prevHatX) {
             prevHatX = hatX;
             writeEvent(EV_ABS, ABS_HAT0X, hatX);
         }
-        if (hatY != prevHatY) {
+        if (initialSnapshot || hatY != prevHatY) {
             prevHatY = hatY;
             writeEvent(EV_ABS, ABS_HAT0Y, hatY);
         }
@@ -298,8 +300,10 @@ public class FakeInputWriter {
             writeEvent(EV_SYN, SYN_REPORT, 0);
             buffer.flip();
             try {
-                channel.write(buffer);
+                while (buffer.hasRemaining()) channel.write(buffer);
+                initialSnapshot = false;
             } catch (IOException e) {
+                initialSnapshot = true;
                 Log.e(TAG, "Write error: " + e.getMessage());
             }
         }

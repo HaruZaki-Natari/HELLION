@@ -27,4 +27,7 @@
     <string name="hellion_theme_crimson_description">Infernal red accents on deep charcoal.</string>
     <string name="hellion_theme_obsidian_description">Neutral black and silver. No red accents.</string>
     <string name="hellion_theme_midnight_description">Pure black with restrained white accents.</string>
+    <string name="hellion_demon_fg">Demon FG · 2x (Experimental)</string>
+    <string name="hellion_demon_fg_info">Vulkan only. Adds at most one frame between game frames, targeting up to 60 FPS. Pauses interpolation when the game slows down or GPU time runs over budget. Your other engines keep their settings.</string>
+    <string name="hellion_demon_fg_displayx">Demon FG is inactive on DisplayX. Switch back to Vulkan to use it, or select ZeroFG here.</string>
 </resources>

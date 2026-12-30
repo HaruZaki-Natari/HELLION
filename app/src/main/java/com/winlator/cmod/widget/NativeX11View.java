@@ -408,6 +408,7 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
     private boolean supportsFrameGen() { return isVulkanBackend() || isDisplayXBackend(); }
     private int resolveEngineId() {
         if (isDisplayXBackend()) return 2;
+        if ("demonfg".equals(frameGenEngine)) return 3;
         if ("zerofg".equals(frameGenEngine)) return 2;
         if ("wfg".equals(frameGenEngine)) return 1;
         return 0;
@@ -448,6 +449,7 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
                 frameGenEngine = "zerofg";
             } else {
                 frameGenEngine = "zerofg".equals(engine) ? "zerofg"
+                    : "demonfg".equals(engine) ? "demonfg"
                     : "wfg".equals(engine) ? "wfg" : "lsfg";
             }
         }
@@ -470,7 +472,7 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
             int multiplier, int targetRate, int flowScalePercent, float refreshRate) {
         frameGenCache = cachePath;
         if (isDisplayXBackend()) frameGenEngine = "zerofg";
-        boolean noCacheNeeded = "wfg".equals(frameGenEngine) || "zerofg".equals(frameGenEngine);
+        boolean noCacheNeeded = resolveEngineId() != 0;
         frameGenRequested = supportsFrameGen() && enabled && (noCacheNeeded ||
             (cachePath != null && !cachePath.isEmpty()));
         frameGenRefresh = refreshRate >= 1f ? refreshRate : 60f;
@@ -479,7 +481,7 @@ public final class NativeX11View extends XServerRendererView implements SurfaceH
     @Override public synchronized boolean setFrameGenerationEnabled(boolean enabled) {
         if (destroyed || handle == 0 || (enabled && !supportsFrameGen())) return false;
         if (isDisplayXBackend()) frameGenEngine = "zerofg";
-        boolean noCacheNeeded = "wfg".equals(frameGenEngine) || "zerofg".equals(frameGenEngine);
+        boolean noCacheNeeded = resolveEngineId() != 0;
         if (enabled && !noCacheNeeded && (frameGenCache == null || !new File(frameGenCache).isFile())) {
             File cache = LosslessScaling.resolveCacheFile(getContext(), true);
             if (cache == null) return false;

@@ -1,0 +1,63 @@
+#version 450
+
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(set = 0, binding = 0) uniform sampler2D previousFrame;
+layout(set = 0, binding = 1) uniform sampler2D currentFrame;
+layout(set = 0, binding = 2, rgba8) uniform writeonly image2D midpoint;
+
+shared uint bestMatch;
+const int offsets[7] = int[7](-4, -2, -1, 0, 1, 2, 4);
+const ivec2 probes[4] = ivec2[4](ivec2(3, 5), ivec2(10, 3), ivec2(5, 12), ivec2(12, 10));
+
+ivec2 candidate(int index) {
+    if (index < 49) return ivec2(offsets[index % 7], offsets[index / 7]);
+    int axis = (index - 49) % 4;
+    int amount = 6 + 2 * ((index - 49) / 4);
+    amount = (axis & 1) == 0 ? amount : -amount;
+    return axis < 2 ? ivec2(amount, 0) : ivec2(0, amount);
+}
+
+float difference(vec3 before, vec3 after) {
+    return dot(abs(before - after), vec3(0.25, 0.5, 0.25));
+}
+
+void main() {
+    int lane = int(gl_LocalInvocationIndex);
+    ivec2 origin = ivec2(gl_WorkGroupID.xy) * 16;
+    ivec2 bounds = textureSize(currentFrame, 0) - 1;
+    if (lane == 0) bestMatch = 0xffffffffu;
+    barrier();
+
+    if (lane < 61) {
+        ivec2 shift = candidate(lane);
+        float error = 0.003 * float(abs(shift.x) + abs(shift.y));
+        ivec2 sampleOrigin = min(origin, bounds - 15);
+        for (int probe = 0; probe < 4; ++probe) {
+            ivec2 sampleAt = sampleOrigin + probes[probe];
+            vec3 before = texelFetch(previousFrame, clamp(sampleAt - shift, ivec2(0), bounds), 0).rgb;
+            vec3 after = texelFetch(currentFrame, clamp(sampleAt + shift, ivec2(0), bounds), 0).rgb;
+            error += min(0.20, difference(before, after));
+        }
+        atomicMin(bestMatch, (uint(error * 65536.0) << 6) | uint(lane));
+    }
+    barrier();
+
+    ivec2 shift = candidate(int(bestMatch & 63u));
+    bool reliable = (bestMatch >> 6) < uint(0.08 * 4.0 * 65536.0) && shift != ivec2(0);
+    for (int index = 0; index < 4; ++index) {
+        ivec2 pixel = origin + ivec2(gl_LocalInvocationID.xy) + 8 * ivec2(index % 2, index / 2);
+        if (any(greaterThan(pixel, bounds))) continue;
+        vec4 result = texelFetch(previousFrame, pixel, 0);
+        if (reliable) {
+            vec3 current = texelFetch(currentFrame, pixel, 0).rgb;
+            float originalError = difference(result.rgb, current);
+            if (originalError > 0.008) {
+                vec4 before = texelFetch(previousFrame, clamp(pixel - shift, ivec2(0), bounds), 0);
+                vec4 after = texelFetch(currentFrame, clamp(pixel + shift, ivec2(0), bounds), 0);
+                if (difference(before.rgb, after.rgb) < min(0.12, originalError))
+                    result = (before + after) * 0.5;
+            }
+        }
+        imageStore(midpoint, pixel, result);
+    }
+}

@@ -84,6 +84,7 @@ public class ContentsManager {
     public ContentsManager(Context context) {
         this.context = context;
         this.preferences = context.getSharedPreferences("contents_manager_prefs", Context.MODE_PRIVATE);
+        remoteProfiles = new ArrayList<>(com.winlator.cmod.hellion.HellionCatalog.load(context));
     }
 
     public void setGraphicsDriverInstalled(String driverVersion, boolean installed) {
@@ -103,7 +104,7 @@ public class ContentsManager {
 
     public void setRemoteProfiles(String json, boolean rescan) {
         try {
-            remoteProfiles = new ArrayList<>();
+            remoteProfiles = new ArrayList<>(com.winlator.cmod.hellion.HellionCatalog.load(context));
             JSONArray content = new JSONArray(json);
             for (int i = 0; i < content.length(); i++) {
                 try {
@@ -117,7 +118,14 @@ public class ContentsManager {
                     remoteProfile.type = ContentProfile.ContentType.getTypeByName(object.getString("type"));
                     remoteProfile.verName = object.getString("verName");
                     remoteProfile.verCode = object.getInt("verCode");
-                    remoteProfiles.add(remoteProfile);
+                    if (remoteProfile.type == null || remoteProfile.verCode < 0
+                            || !com.winlator.cmod.hellion.ComponentIntegrity.validName(remoteProfile.verName)) continue;
+                    boolean duplicate = false;
+                    for (ContentProfile existing : remoteProfiles) {
+                        if (existing.type == remoteProfile.type && existing.verName.equals(remoteProfile.verName)
+                                && existing.verCode == remoteProfile.verCode) { duplicate = true; break; }
+                    }
+                    if (!duplicate) remoteProfiles.add(remoteProfile);
                 } catch (JSONException e) {
                     e.printStackTrace();
                 }

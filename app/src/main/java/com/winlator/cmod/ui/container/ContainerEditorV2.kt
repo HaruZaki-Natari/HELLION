@@ -232,6 +232,7 @@ private class ContainerEditorStateV2(
     var framePacing by mutableStateOf(com.winlator.cmod.core.VulkanPacer.isEnabled(editing, null))
     var frameGenEngine by mutableStateOf(
         when (editing?.getExtra("frameGenEngine", "zerofg")) {
+            "demonfg" -> "demonfg"
             "lsfg" -> "lsfg"
             "wfg" -> "wfg"
             else -> "zerofg"

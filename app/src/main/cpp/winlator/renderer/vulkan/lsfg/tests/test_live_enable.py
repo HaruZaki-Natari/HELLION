@@ -34,7 +34,8 @@ class LiveEnableTest {
     final Object lock = new Object(); long nativeHandle=1;
     boolean pendingFrameGenEnabled, effectiveFrameGenEnabled, supported=true;
     String pendingFrameGenCache; String pendingFrameGenEngine="lsfg";
-    void nativeSetFrameGenerationEngine(long handle, int engine) {}
+    int selectedEngine;
+    void nativeSetFrameGenerationEngine(long handle, int engine) { selectedEngine=engine; }
     int pendingFrameGenMultiplier, pendingFrameGenTargetRate, pendingFrameGenFlowScale;
     float pendingFrameGenRefreshRate;
     java.util.concurrent.atomic.AtomicLong sourceFrames = new java.util.concurrent.atomic.AtomicLong();
@@ -44,7 +45,7 @@ class LiveEnableTest {
     boolean nativeConfigureFrameGeneration(long h, boolean enabled, String cache,
              int multiplier, int targetRate, int scale, float refresh) {
         ++configCalls; nativeCache=cache;
-        return enabled && !failNative && ("wfg".equals(pendingFrameGenEngine) ||
+        return enabled && !failNative && (selectedEngine == 1 || selectedEngine == 2 || selectedEngine == 3 ||
             cache!=null && new File(cache).isFile());
     }
     void nativeSetFrameGenerationSourceCount(long h,long count) {}
@@ -99,8 +100,16 @@ class LiveEnableTest {
             check(LosslessScaling.resolutions==beforeWfg,"WFG must not resolve LSFG cache");
             view.supported=false;
             check(!view.setFrameGenerationEnabled(true),"WFG unsupported driver fallback");
+            view=new LiveEnableTest(); view.pendingFrameGenEngine="demonfg";
+            view.setFrameGenerationConfig(true,null,4,165,100,120);
+            check(view.selectedEngine==3 && view.effectiveFrameGenEnabled,"Demon FG has a separate native ID");
+            check(view.setFrameGenerationEnabled(false) && view.setFrameGenerationEnabled(true),"Demon FG toggle");
+            check(LosslessScaling.resolutions==beforeWfg,"Demon FG must not look up any DLL");
+            view.supported=false;
+            check(!view.setFrameGenerationEnabled(true) && !view.effectiveFrameGenEnabled,"Demon FG unsupported");
+            check(!view.pendingFrameGenEnabled && view.selectedEngine==3,"No engine substitution");
         } finally {cache.delete();}
-        System.out.println("PASS: LSFG off/on, cache resolution, native failure and surface lifecycle");
+        System.out.println("PASS: LSFG cache resolution, WFG and Demon FG live toggles, native failure and surface lifecycle");
     }
 }
 class LosslessScaling {

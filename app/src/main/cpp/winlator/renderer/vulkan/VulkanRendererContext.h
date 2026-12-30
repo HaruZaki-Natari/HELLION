@@ -148,6 +148,7 @@ static constexpr uint32_t MAX_FRAMEGEN_TARGETS =
 struct VkrLsfg;
 struct VkrWfg;
 struct VkrZeroFg;
+namespace demonfg { struct Engine; }
 
 struct WindowPushConstants      { float ndcX0, ndcY0, ndcX1, ndcY1; int useTexAlpha;
                                   float _pad[7];
@@ -294,6 +295,7 @@ public:
     // Engine is selected before enabling and stays fixed for this session.
     void setFrameGenerationEngine(int engine);
     bool frameGenerationDeviceSupported() const {
+        if (frameGenEngine == 3) return demonFgDeviceSupported;
         if (frameGenEngine == 2) return zeroFgDeviceSupported;
         return frameGenEngine == 1 ? wfgDeviceSupported : frameGenDeviceSupported;
     }
@@ -513,7 +515,11 @@ public:
     VkrLsfg* frameGen = nullptr;
     VkrWfg* wfg = nullptr;
     VkrZeroFg* zeroFg = nullptr;
-    int frameGenEngine = 0; // 0 = existing LSFG, 1 = WFG, 2 = ZeroFG
+    demonfg::Engine* demonFg = nullptr;
+    bool demonFgDeviceSupported = false;
+    uint32_t demonTimestampBits = 0;
+    float demonTimestampPeriod = 0;
+    int frameGenEngine = 0;
     bool wfgDeviceSupported = false;
     bool wfgDispatchReady = false;
     bool zeroFgDeviceSupported = false;

@@ -14,6 +14,7 @@
 #include "lsfg/vkr_lsfg.h"
 #include "wfg/vkr_wfg.h"
 #include "zerofg/vkr_zerofg.h"
+#include "demonfg/demonfg.h"
 #include "../zerofg/zerofg_caps.hpp"
 #include "window_vert.h"
 #include "window_frag.h"
@@ -443,6 +444,7 @@ void VulkanRendererContext::pickPhysicalDevice() {
             if ((qProps[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) && present) {
                 physicalDevice = d;
                 graphicsQueueFamilyIndex = i;
+                demonTimestampBits = qProps[i].timestampValidBits;
                 graphicsQueueSupportsCompute = (qProps[i].queueFlags & VK_QUEUE_COMPUTE_BIT) != 0;
                 return;
             }
@@ -570,6 +572,10 @@ void VulkanRendererContext::createLogicalDevice() {
 
     zeroFgDeviceSupported = graphicsQueueSupportsCompute && frameGenCompositeFormatSupported &&
         zfgProbe.meetsMinimumRequirements();
+
+    demonFgDeviceSupported = props.apiVersion >= VK_API_VERSION_1_1 && graphicsQueueSupportsCompute &&
+                             frameGenCompositeFormatSupported;
+    demonTimestampPeriod = props.limits.timestampPeriod;
 
     VkPhysicalDeviceFeatures enabledFeatures{};
     if (wfgDeviceSupported || zeroFgDeviceSupported)
@@ -1192,6 +1198,7 @@ void VulkanRendererContext::cleanupSwapchain() {
 
 uint32_t VulkanRendererContext::desiredFrameGenGenerations() const {
     if (!frameGenRequested) return 0;
+    if (frameGenEngine == 3) return 1;
     if (frameGenTargetRate != 0) return MAX_FRAMEGEN_GENERATIONS;
     const uint32_t multiplier = std::clamp(frameGenMultiplier, 2u, 4u);
     return std::min(multiplier - 1u, MAX_FRAMEGEN_GENERATIONS);
@@ -1205,7 +1212,8 @@ uint32_t VulkanRendererContext::frameGenCapacity() const {
 bool VulkanRendererContext::frameGenerationActive() const {
     if (!frameGenRequested || !frameGenerationDeviceSupported() || !frameGenSurfaceSupported ||
         !frameGenPrepared ||
-        (frameGenEngine == 2 ? !zeroFg : (frameGenEngine == 1 ? !wfg : !frameGen)) ||
+        (frameGenEngine == 3 && !demonFg) || (frameGenEngine == 2 && !zeroFg) ||
+        (frameGenEngine == 1 && !wfg) || (frameGenEngine == 0 && !frameGen) ||
         frameGenCapacity() == 0 ||
         frameGenRenderDoneSems.size() != swapchainImages.size()) {
         return false;
@@ -1297,6 +1305,10 @@ bool VulkanRendererContext::createFrameGenTargets(uint32_t count) {
 }
 
 void VulkanRendererContext::destroyFrameGenTargets() {
+    if (demonFg) {
+        demonfg::destroy(demonFg);
+        demonFg = nullptr;
+    }
     if (frameGen) vkr_lsfg_forget_targets(frameGen);
     if (wfg) vkr_wfg_forget_targets(wfg);
     if (zeroFg) vkr_zerofg_forget_targets(zeroFg);
@@ -1331,6 +1343,15 @@ bool VulkanRendererContext::ensureFrameGenerationResources() {
         (frameGenEngine == 0 && frameGenCachePath.empty()) || frameGenCapacity() == 0) {
         frameGenPrepared = false;
         return false;
+    }
+
+    if (frameGenEngine == 3) {
+        static_assert(MAX_FRAMES_IN_FLIGHT == 2);
+        const uint32_t targets = MAX_FRAMES_IN_FLIGHT + (frameGenSwapchainStorage ? 0u : 1u);
+        if (swapchainFmt != VK_FORMAT_R8G8B8A8_UNORM || !createFrameGenTargets(targets)) return false;
+        if (!demonFg) demonFg = demonfg::create(vk_.GetDeviceProcAddr, device, demonTimestampBits, demonTimestampPeriod);
+        frameGenPrepared = demonFg != nullptr;
+        return frameGenPrepared;
     }
 
     if (frameGenEngine == 2) {
@@ -2246,7 +2267,12 @@ void VulkanRendererContext::renderFrame([[maybe_unused]] bool slotRetired) {
 
         // WFG and ZeroFG sample the committed source count under the same lock as the
         // textures. Java publishes it with content; X++ has finished late latch.
-        if (useFrameGeneration && frameGenEngine == 1) {
+        if (useFrameGeneration && frameGenEngine == 3) {
+            const auto action = demonfg::plan(demonFg, frameGenSourceFrames.load(std::memory_order_relaxed),
+                                              currentFrame, frameGenRefreshRate);
+            useFrameGeneration = action != demonfg::Action::Direct;
+            generatedCount = action == demonfg::Action::Generate ? 1u : 0u;
+        } else if (useFrameGeneration && frameGenEngine == 1) {
             generatedCount = std::min({vkr_wfg_plan(wfg, frameGenCapacity(),
                 frameGenSourceFrames.load(std::memory_order_relaxed), frameGenRefreshRate),
                 frameGenCapacity(), MAX_FRAMEGEN_GENERATIONS});
@@ -2743,7 +2769,7 @@ void VulkanRendererContext::updateWindowContent(int64_t id, void* px, short w, s
         auto it=texMap.find(id);
         if (it!=texMap.end()) it->second.dirty=true;
 #ifndef LUDASHI_NATIVE_X11
-        if (frameGenRequested && (frameGenEngine == 1 || frameGenEngine == 2))
+        if (frameGenRequested && frameGenEngine != 0)
             frameGenSourceFrames.store(wfgPendingSourceFrames.load(std::memory_order_relaxed),
                                        std::memory_order_relaxed);
 #endif
@@ -2785,7 +2811,7 @@ void VulkanRendererContext::updateWindowContentAHB(int64_t id, AHardwareBuffer* 
     wt.isAHB = true; wt.ahb  = ahb; wt.w = src.w; wt.h = src.h;
     wt.needsTransition = false; // The first-use layout belongs to the cached VkImage.
 #ifndef LUDASHI_NATIVE_X11
-        if (frameGenRequested && (frameGenEngine == 1 || frameGenEngine == 2))
+        if (frameGenRequested && frameGenEngine != 0)
             frameGenSourceFrames.store(wfgPendingSourceFrames.load(std::memory_order_relaxed),
                                        std::memory_order_relaxed);
 #endif
@@ -3189,7 +3215,7 @@ void VulkanRendererContext::setFrameGenerationSourceCount(uint64_t count) {
 #ifndef LUDASHI_NATIVE_X11
     // Java sends its count immediately before the content JNI call. Do not
     // expose that count to WFG until the matching image is installed.
-    if (frameGenEngine == 1 || frameGenEngine == 2) {
+    if (frameGenEngine != 0) {
         wfgPendingSourceFrames.store(count, std::memory_order_relaxed);
         return;
     }

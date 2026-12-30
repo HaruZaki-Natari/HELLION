@@ -106,6 +106,7 @@ struct NativeVisualOptions {
     int multiplier{2}, targetRate{-1}, flowScale{70};
     float refresh{60.f};
     int frameGenEngine{};
+    bool usesFramePair() const { return frameGenEngine >= 1 && frameGenEngine <= 3; }
     bool operator==(const NativeVisualOptions&) const = default;
 };
 struct NativeVisualState {

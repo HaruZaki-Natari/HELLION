@@ -1,25 +1,29 @@
-# HELLION 0.1 — Crimson Awakening
+### [Download HELLION 0.2.4 APK — Android ARM64](https://github.com/HaruZaki-Natari/HELLION/releases/download/v0.2.4/HELLION-0.2.4-arm64-v8a.apk)
 
-**Public early-access release / รุ่นทดสอบสาธารณะ · 2026-12-30**
+**Pre-release · Android 9 or newer.** Install only `HELLION-0.2.4-arm64-v8a.apk`. The source ZIP and TAR archives are not installers. Back up your saves and containers, then update without uninstalling HELLION.
 
-This is a complete native Android application based on Winlator Ludashi, not a UI-only prototype. ARM64, Android 9+. Package: `io.hellion.gaming`.
+### Try Demon FG (Experimental)
 
-## Included
+In **Video**, select the **Vulkan** renderer, choose **Frame generation engine → Demon FG · 2x (Experimental)** and turn it on. No DLL required. This is a fourth option, not a replacement for ZeroFG, LSFG or WFG. It is not available on DisplayX.
 
-- Original horned demon-controller identity and native Runtime Arsenal library header, with safe-zone-padded colored/themed launcher artwork so the horns fit adaptive masks.
-- Redesigned existing first-run theme picker with live previews: CRIMSON black/red, OBSIDIAN neutral black/silver, MIDNIGHT OLED pure black, plus existing light/system/custom choices. Selection persists and can be changed in Settings; the library header follows it without forcing red accents.
-- Native Wine/Proton, Box64/FEX, containers, game library, controller support, components and save tools inherited from Ludashi.
-- Existing ZeroFG/WFG/LSFG renderer integration retained. LSFG requires your own supported, legitimately obtained `Lossless.dll`; it is not distributed here.
-- WARDEN 720p / RIFT 720p / INFERNO 540p presets connected to real per-game and container settings, with explicit confirmation. Presets keep renderer, drivers, FG enable state and multiplier unchanged.
-- Independent app identity, private HELLION signing key, separate default external directory and official HELLION release link instead of the upstream application updater.
-- Automated resource/preset checks, native framegen regression checks, sanitizer-enabled native X11 checks and APK packaging/signature checks in Actions.
+It inserts at most one frame between real frames, targeting up to 60 displayed FPS. This does not double game simulation speed. If you see ghosting, uneven motion or higher input latency, switch it off or return to your previous engine.
 
-## Important limits
+### What's new since 0.1
 
-**No claim of "fastest", guaranteed FPS, universal compatibility or on-device game validation.** Frame generation output is not game simulation FPS. INFERNO trades image quality and potentially compatibility for a lower rendering workload.
+- Restore the selected touch profile before game launch and recognize custom layouts with only gamepad buttons. For touch controls, select **Virtual Gamepad** in your shortcut's **Input** settings.
+- Reduce redundant work during multi-touch and physical controller movement. Keep the original renderer, driver and frame generation settings.
+- Choose from 268 on-demand component packages in **Settings → Components**, including DXVK, VKD3D, Box64, FEXCore, Wine and Proton. Curated downloads are checked against their size and SHA-256.
+- Keep the original themes and library. English is the default for new installations. No experimental AI assistant or automatic tuning.
 
-BannerHub **3.8.1** was reviewed, but its GameHub engine, private libraries/AI FG and Amazon integration **are not merged**. Steam/GOG/Epic/itch.io features here are inherited from Ludashi. This release does not copy BannerHub/GameHub APKs, proprietary libraries or signing keys.
+### Testing status
 
-Use your own legally obtained games and keep a separate backup of saves. Keep existing Winlator/BannerHub apps: HELLION does not migrate private app data. It does not bypass DRM/anti-cheat.
+Offscreen Vulkan tests on a Mali-G57 covered still images, horizontal and diagonal motion, a fixed HUD and scene cuts at 963×541 and 1600×720. These are synthetic tests, not gameplay benchmarks. App launch, in-game performance and controller compatibility still need device testing.
 
-Download `HELLION-0.1-arm64-v8a.apk` and verify `SHA256SUMS.txt`. Source for this build is attached by GitHub under this release tag; third-party provenance and inherited binary-source limitations are documented in `docs/UPSTREAM.md` and `THIRD_PARTY_NOTICES.txt`.
+<details>
+<summary>Technical details</summary>
+
+Package `io.hellion.gaming` · Version `0.2.4` · Code `6` · Same HELLION signing identity.
+
+Both ARM64 renderers are rebuilt from source. LSFG requires your own compatible DLL. See `docs/COMPONENT_CATALOG.md`, `docs/UPSTREAM.md` and `THIRD_PARTY_NOTICES.txt` for sources and notices.
+
+</details>

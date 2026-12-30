@@ -7,6 +7,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import com.winlator.cmod.inputcontrols.Binding;
+import com.winlator.cmod.inputcontrols.ControlElement;
 import com.winlator.cmod.inputcontrols.ControlsProfile;
 import com.winlator.cmod.inputcontrols.ExternalController;
 import com.winlator.cmod.inputcontrols.ExternalControllerBinding;
@@ -33,6 +34,7 @@ import org.robolectric.shadows.InputDeviceBuilder;
 import org.robolectric.shadows.ShadowInputDevice;
 
 import java.io.File;
+import java.io.RandomAccessFile;
 import java.lang.reflect.Field;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -127,6 +129,116 @@ public class MappedControllerMotionTest {
     public void tearDown() {
         if (winHandler != null) winHandler.closeFakeInputWriter();
         TestShadowInputDevice.activeDevice = null;
+    }
+
+    private void selectTouchProfile(String bindings) throws Exception {
+        Context context = RuntimeEnvironment.getApplication();
+        File source = ControlsProfile.getProfileFile(context, 901);
+        Files.writeString(source.toPath(), "{\"elements\":[{\"bindings\":[" + bindings + "]}]}");
+        profile = new ControlsProfile(context, 901);
+        inputControlsView.setProfile(profile);
+        winHandler.sendGamepadState();
+    }
+
+    @Test
+    public void virtualButtonPadIsReadyBeforeFirstDraw() throws Exception {
+        selectTouchProfile("\"GAMEPAD_BUTTON_A\",\"NONE\",\"NONE\",\"NONE\"");
+        assertTrue(profile.isVirtualGamepad());
+        assertFalse(profile.isElementsLoaded());
+        File event = new File(fakeInputDir, "event0");
+        List<short[]> initial = readEvents(event);
+        assertTrue(hasEvent(initial, FakeInputWriter.EV_KEY, FakeInputWriter.BTN_A, 0));
+        assertTrue(hasEvent(initial, FakeInputWriter.EV_ABS, FakeInputWriter.ABS_X, 0));
+        assertEquals(FakeInputWriter.EV_SYN, initial.get(initial.size() - 1)[0]);
+        long beforePress = event.length();
+        winHandler.sendGamepadState();
+        assertEquals(beforePress, event.length());
+        inputControlsView.handleInputEvent(Binding.GAMEPAD_BUTTON_A, true);
+        inputControlsView.handleInputEvent(Binding.GAMEPAD_BUTTON_A, false);
+        List<short[]> events = parseEvents(Files.readAllBytes(event.toPath()), (int) beforePress);
+        assertTrue(hasEvent(events, FakeInputWriter.EV_KEY, FakeInputWriter.BTN_A, 1));
+        assertTrue(hasEvent(events, FakeInputWriter.EV_KEY, FakeInputWriter.BTN_A, 0));
+    }
+
+    @Test
+    public void keyboardOnlyAndEmptyProfilesDoNotReserveAPlayer() throws Exception {
+        selectTouchProfile("\"KEY_W\",\"NONE\",\"MOUSE_LEFT_BUTTON\"");
+        assertFalse(profile.isVirtualGamepad());
+        selectTouchProfile("");
+        assertFalse(profile.isVirtualGamepad());
+        assertFalse(new File(fakeInputDir, "event0").exists());
+    }
+
+    @Test
+    public void switchingBackToVirtualPadPreservesTheOpenWineReader() throws Exception {
+        selectTouchProfile("\"NONE\",\"GAMEPAD_BUTTON_B\"");
+        ControlsProfile original = profile;
+        try (RandomAccessFile reader = new RandomAccessFile(new File(fakeInputDir, "event0"), "r")) {
+            inputControlsView.handleInputEvent(Binding.GAMEPAD_BUTTON_B, true);
+            selectTouchProfile("\"KEY_SPACE\"");
+            assertFalse(original.getGamepadState().isPressed(1));
+            inputControlsView.setProfile(original);
+            winHandler.sendGamepadState();
+            reader.seek(reader.length());
+            inputControlsView.handleInputEvent(Binding.GAMEPAD_BUTTON_B, true);
+            byte[] data = new byte[(int) (reader.length() - reader.getFilePointer())];
+            reader.readFully(data);
+            assertTrue(hasEvent(parseEvents(data, 0), FakeInputWriter.EV_KEY, FakeInputWriter.BTN_B, 1));
+        }
+    }
+
+    @Test
+    public void moveDispatchesOnlyToControlsHoldingEachPointer() {
+        List<Integer> moves = new ArrayList<>();
+        for (int owner : new int[]{5, -1, 8, 5}) {
+            profile.addElement(new ControlElement(inputControlsView) {
+                @Override public boolean isHoldingPointer(int pointerId) {
+                    return pointerId == owner;
+                }
+
+                @Override public boolean handleTouchMove(int pointerId, float horizontal, float vertical) {
+                    assertEquals(owner, pointerId);
+                    moves.add(pointerId);
+                    return true;
+                }
+            });
+        }
+        MotionEvent.PointerProperties first = new MotionEvent.PointerProperties();
+        MotionEvent.PointerProperties second = new MotionEvent.PointerProperties();
+        first.id = 8;
+        second.id = 5;
+        MotionEvent move = MotionEvent.obtain(1, 2, MotionEvent.ACTION_MOVE, 2,
+                new MotionEvent.PointerProperties[]{first, second},
+                new MotionEvent.PointerCoords[]{new MotionEvent.PointerCoords(), new MotionEvent.PointerCoords()},
+                0, 0, 1f, 1f, 0, 0, InputDevice.SOURCE_TOUCHSCREEN, 0);
+        try {
+            assertTrue(inputControlsView.onTouchEvent(move));
+            assertEquals(List.of(8, 5, 5), moves);
+        } finally {
+            move.recycle();
+        }
+    }
+
+    @Test
+    public void batchedJoystickUsesCurrentAxesAndReleasesPriorDirection() {
+        ExternalController controller = new ExternalController();
+        MotionEvent event = joystickEvent(-0.9f, 0f, 0f, 0.8f);
+        try {
+            MotionEvent.PointerCoords current = new MotionEvent.PointerCoords();
+            current.setAxisValue(MotionEvent.AXIS_X, 0.7f);
+            current.setAxisValue(MotionEvent.AXIS_Y, 0.05f);
+            current.setAxisValue(MotionEvent.AXIS_HAT_Y, -1f);
+            current.setAxisValue(MotionEvent.AXIS_LTRIGGER, 0.2f);
+            event.addBatch(2, new MotionEvent.PointerCoords[]{current}, 0);
+            assertEquals(1, event.getHistorySize());
+            assertTrue(controller.updateStateFromMotionEvent(event));
+            assertEquals(0.7f, controller.state.thumbLX, 0.001f);
+            assertEquals(0f, controller.state.thumbLY, 0.001f);
+            assertTrue(controller.state.dpad[0]);
+            assertEquals(0.2f, controller.state.triggerL, 0.001f);
+        } finally {
+            event.recycle();
+        }
     }
 
     @Test

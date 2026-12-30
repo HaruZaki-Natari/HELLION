@@ -108,6 +108,7 @@ public class OnboardingActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        com.winlator.cmod.ui.settings.AppLanguageSettings.ensureEnglishDefault(this);
         preferences = PreferenceManager.getDefaultSharedPreferences(this);
         contentsManager = new ContentsManager(this);
         adrenotoolsManager = new AdrenotoolsManager(this);
@@ -547,7 +548,11 @@ public class OnboardingActivity extends AppCompatActivity {
             File archive = new File(getCacheDir(), "winz-component-" + System.nanoTime());
             String displayName = componentDisplayName(item);
             try {
-                if (!download(item.url, archive, displayName)) throw new Exception("Download failed");
+                boolean downloaded = item.profile != null && item.profile.sha256 != null
+                        ? com.winlator.cmod.contents.Downloader.downloadVerified(item.profile, archive,
+                            progress -> postInstallProgress("Verifying " + displayName, progress * 70 / 100))
+                        : download(item.url, archive, displayName);
+                if (!downloaded) throw new Exception("Download failed or SHA-256 verification rejected the file");
                 if (item.profile != null && (item.profile.type == ContentProfile.ContentType.CONTENT_TYPE_FREEDRENO
                         || item.profile.type == ContentProfile.ContentType.CONTENT_TYPE_GLADIO)) {
                     postInstallProgress("Installing " + displayName, 72);
@@ -562,7 +567,7 @@ public class OnboardingActivity extends AppCompatActivity {
                     runOnUiThread(() -> finishInstall(id, null));
                     return;
                 }
-                installContentArchive(Uri.fromFile(archive), item.name, 72, () -> {
+                installContentArchive(Uri.fromFile(archive), item.name, 72, item.profile, () -> {
                     rebuildCatalog();
                     runOnUiThread(() -> finishInstall(id, null));
                 }, error -> runOnUiThread(() -> finishInstall(id, error)));
@@ -613,6 +618,11 @@ public class OnboardingActivity extends AppCompatActivity {
 
     private void installContentArchive(Uri uri, String displayName, int startProgress,
                                        Runnable success, FailureCallback failure) {
+        installContentArchive(uri, displayName, startProgress, null, success, failure);
+    }
+
+    private void installContentArchive(Uri uri, String displayName, int startProgress, ContentProfile expected,
+                                       Runnable success, FailureCallback failure) {
         postInstallProgress("Installing " + displayName, startProgress);
         contentsManager.extraContentFile(uri, archiveProgress -> {
             int progress = archiveProgress < 0
@@ -627,6 +637,11 @@ public class OnboardingActivity extends AppCompatActivity {
 
             @Override
             public void onSucceed(ContentProfile extracted) {
+                if (expected != null && expected.sha256 != null && (extracted.type != expected.type
+                        || !expected.verName.equals(extracted.verName) || extracted.verCode != expected.verCode)) {
+                    failure.call("Package profile does not match the selected catalog entry. Nothing was installed.");
+                    return;
+                }
                 String installedName = extracted.verName != null && !extracted.verName.isEmpty()
                         ? extracted.verName : displayName;
                 postInstallProgress("Validating " + installedName, 92);

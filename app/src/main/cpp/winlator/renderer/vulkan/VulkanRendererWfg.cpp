@@ -2,17 +2,19 @@
 #include "lsfg/vkr_lsfg.h"
 #include "wfg/vkr_wfg.h"
 #include "zerofg/vkr_zerofg.h"
+#include "demonfg/demonfg.h"
 
 void VulkanRendererContext::setFrameGenerationEngine(int engine) {
     std::unique_lock<std::shared_mutex> frameLock(frameMutex);
     std::lock_guard<std::mutex> renderLock(renderMutex);
     // No engine switch while running. Container/shortcut selection is applied
     // before configureFrameGeneration, including after surface reattachment.
-    if (!frameGenRequested) frameGenEngine = (engine == 1 || engine == 2) ? engine : 0;
+    if (!frameGenRequested) frameGenEngine = (engine >= 1 && engine <= 3) ? engine : 0;
 }
 
 void VulkanRendererContext::processFrameGeneration(VkCommandBuffer cb, VkImage source,
                                                     uint32_t generatedCount) {
+    if (frameGenEngine == 3) return;
     if (frameGenEngine == 2)
         vkr_zerofg_process(zeroFg, cb, source, swapchainExt.width, swapchainExt.height, generatedCount);
     else if (frameGenEngine == 1)
@@ -24,7 +26,10 @@ void VulkanRendererContext::processFrameGeneration(VkCommandBuffer cb, VkImage s
 void VulkanRendererContext::generateFrameGeneration(VkCommandBuffer cb, uint32_t generation,
                                                      uint32_t targetIndex, VkImage image,
                                                      VkImageView view) {
-    if (frameGenEngine == 2) {
+    if (frameGenEngine == 3) {
+        demonfg::record(demonFg, cb, currentFrame, frameGenTargets[1 - currentFrame].view,
+                        frameGenTargets[currentFrame].view, image, view, swapchainExt);
+    } else if (frameGenEngine == 2) {
         const float phase = generation < zeroFgActivePlan.generatedCount
             ? zeroFgActivePlan.outputs[generation].phase : 0.5f;
         const VkImageUsageFlags usage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |

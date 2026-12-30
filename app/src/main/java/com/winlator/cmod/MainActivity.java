@@ -185,6 +185,7 @@ public class MainActivity extends AppCompatActivity implements NavigationView.On
         }
 
         super.onCreate(savedInstanceState);
+        com.winlator.cmod.ui.settings.AppLanguageSettings.ensureEnglishDefault(this);
         com.winlator.cmod.ui.UiStrings.install(this);
         com.winlator.cmod.ui.toast.ForegroundActivityTracker.install(getApplication());
         orientationLocked = sharedPreferences.getBoolean(PREF_ORIENTATION_LOCKED, false);

@@ -62,7 +62,7 @@ int main() {
     ctx.device = (VkDevice)1;
     ctx.vk_.DeviceWaitIdle = [](VkDevice) { ++drains; return VK_SUCCESS; };
     ctx.needsRender.store(false);
-    for (int engine = 0; engine < 2; ++engine) for (int i = 0; i < 1000; ++i) {
+    for (int engine = 0; engine < 4; ++engine) for (int i = 0; i < 1000; ++i) {
         ctx.frameGenEngine = engine;
         ctx.configureFrameGeneration(false, i % 2 ? "pending-cache" : "", 2 + i % 3,
                                      i % 2 ? 60 : 120, 25 + i % 76, 120);
@@ -71,6 +71,17 @@ int main() {
     assert(drains == 0 && !ctx.needsRender.load());
     assert(ctx.frameGen == nullptr && !ctx.frameGenDispatchReady && ctx.wfg == nullptr && !ctx.wfgDispatchReady);
     assert(ctx.frameGenTargets.empty() && ctx.frameGenRenderDoneSems.empty());
+    assert(!ctx.demonFg && !ctx.zeroFg);
+    ctx.frameGenEngine = 3;
+    ctx.frameGenRequested = true;
+    ctx.frameGenMultiplier = 4;
+    ctx.frameGenTargetRate = 165;
+    ctx.frameGenDeviceSupported = ctx.wfgDeviceSupported = ctx.zeroFgDeviceSupported = true;
+    assert(!ctx.frameGenerationDeviceSupported());
+    ctx.demonFgDeviceSupported = true;
+    assert(ctx.frameGenerationDeviceSupported() && ctx.desiredFrameGenGenerations() == 1);
+    ctx.frameGenDeviceSupported = ctx.wfgDeviceSupported = ctx.zeroFgDeviceSupported = false;
+    ctx.demonFgDeviceSupported = false;
 
     // A failed active quality/cache update must also restore normal swapchain policy.
     allowTransition = true;
@@ -150,7 +161,7 @@ int main() {
         assert(ctx.frameGenTargets.empty() && ctx.frameGenGeneratedFrames.load() == 0);
     }
     std::cout << "PASS: 24 FG-off recording cases, direct swapchain, no extra copies/compute; "
-                 "2000 disabled configuration changes across LSFG/WFG without GPU drain, resources or repaint; normal swapchain restored after disable/failure\n";
+                 "4000 disabled configuration changes across all engines without GPU drain, resources or repaint; normal swapchain restored after disable/failure\n";
 }
 '''
     with tempfile.TemporaryDirectory() as directory:

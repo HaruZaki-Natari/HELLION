@@ -166,6 +166,14 @@ target_link_libraries(fakeinput
 set(VULKAN_RENDERER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/winlator/renderer/vulkan)
 
 add_custom_command(
+    OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/demon_midpoint.h
+    COMMAND glslangValidator -V --target-env vulkan1.1 -Os --vn demon_midpoint -x
+            -o ${CMAKE_CURRENT_BINARY_DIR}/demon_midpoint.h ${VULKAN_RENDERER_DIR}/demonfg/midpoint.comp
+    DEPENDS ${VULKAN_RENDERER_DIR}/demonfg/midpoint.comp
+    VERBATIM
+)
+
+add_custom_command(
     OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/window_vert.h
     COMMAND glslangValidator -V --vn window_vert_code
             -x -o ${CMAKE_CURRENT_BINARY_DIR}/window_vert.h
@@ -332,6 +340,8 @@ add_library(vulkan_renderer SHARED
         ${CMAKE_CURRENT_BINARY_DIR}/window_lsr_frag.h
         winlator/renderer/vulkan/VulkanRendererFilters.cpp
         winlator/renderer/vulkan/VulkanRendererWfg.cpp
+        winlator/renderer/vulkan/demonfg/demonfg.cpp
+        ${CMAKE_CURRENT_BINARY_DIR}/demon_midpoint.h
         winlator/renderer/vulkan/zerofg/vkr_zerofg.cpp
         winlator/renderer/vulkan/VulkanRendererPipelineOpt.cpp
         winlator/renderer/vulkan/vk_dispatch.c
