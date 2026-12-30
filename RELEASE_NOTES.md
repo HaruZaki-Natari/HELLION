@@ -6,7 +6,8 @@ This is a complete native Android application based on Winlator Ludashi, not a U
 
 ## Included
 
-- Original red demon-mask identity, black/crimson default theme and native Runtime Arsenal library header.
+- Original horned demon-controller identity and native Runtime Arsenal library header.
+- Redesigned existing first-run theme picker with live previews: CRIMSON black/red, OBSIDIAN neutral black/silver, MIDNIGHT OLED pure black, plus existing light/system/custom choices. Selection persists and can be changed in Settings; the library header follows it without forcing red accents.
 - Native Wine/Proton, Box64/FEX, containers, game library, controller support, components and save tools inherited from Ludashi.
 - Existing ZeroFG/WFG/LSFG renderer integration retained. LSFG requires your own supported, legitimately obtained `Lossless.dll`; it is not distributed here.
 - WARDEN 720p / RIFT 720p / INFERNO 540p presets connected to real per-game and container settings, with explicit confirmation. Presets keep renderer, drivers, FG enable state and multiplier unchanged.

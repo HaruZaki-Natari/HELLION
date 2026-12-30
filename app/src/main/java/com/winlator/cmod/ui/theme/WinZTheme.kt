@@ -65,11 +65,19 @@ enum class WinlatorThemeType(
     CUSTOM("custom", "Custom", R.string.ui_ludashi_custom_theme);
 
     val displayName: String get() = when (this) {
+        RED -> uiStr(R.string.hellion_theme_crimson)
+        BLACK -> uiStr(R.string.hellion_theme_obsidian)
+        AMOLED -> uiStr(R.string.hellion_theme_midnight)
         SYSTEM -> uiStr(R.string.ui_ludashi_system)
         CUSTOM -> uiStr(R.string.ui_ludashi_custom)
         else -> uiOptionLabel(nameKey)
     }
-    val description: String get() = uiStr(descriptionId)
+    val description: String get() = when (this) {
+        RED -> uiStr(R.string.hellion_theme_crimson_description)
+        BLACK -> uiStr(R.string.hellion_theme_obsidian_description)
+        AMOLED -> uiStr(R.string.hellion_theme_midnight_description)
+        else -> uiStr(descriptionId)
+    }
 
     companion object {
         fun fromId(id: String?): WinlatorThemeType = values().firstOrNull { it.id == id } ?: RED

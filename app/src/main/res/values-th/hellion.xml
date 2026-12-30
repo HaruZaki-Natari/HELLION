@@ -18,4 +18,13 @@
     <string name="hellion_releases">รีลีส HELLION</string>
     <string name="hellion_releases_hint">ดาวน์โหลด APK และอ่านบันทึกเวอร์ชันบน GitHub</string>
     <string name="hellion_open_failed">ไม่พบแอปที่เปิดลิงก์นี้ได้</string>
+    <string name="hellion_welcome">ยินดีต้อนรับสู่ HELLION</string>
+    <string name="hellion_appearance_title">เลือกธีมที่เป็นคุณ</string>
+    <string name="hellion_appearance_hint">CRIMSON ปีศาจแดง หรือ OBSIDIAN ดำเรียบไม่ติดแดง ดูตัวอย่างได้ทันที และเปลี่ยนภายหลังใน Settings → Appearance</string>
+    <string name="hellion_theme_crimson">CRIMSON</string>
+    <string name="hellion_theme_obsidian">OBSIDIAN</string>
+    <string name="hellion_theme_midnight">MIDNIGHT OLED</string>
+    <string name="hellion_theme_crimson_description">แดงปีศาจบนพื้นดำชาร์โคล</string>
+    <string name="hellion_theme_obsidian_description">ดำ–เงินเรียบ ไม่มีสีแดงแทรก</string>
+    <string name="hellion_theme_midnight_description">พื้นดำสนิท แต่งขาวอย่างพอดี</string>
 </resources>

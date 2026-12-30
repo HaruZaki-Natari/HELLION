@@ -8,6 +8,7 @@ Automated source/native regression tests are not a phone/game benchmark. No phys
 - Parse Android XML, check Thai/English resource parity and independent package/signing configuration.
 - Check per-game preset writes only the documented settings in one save; do not silently switch renderer/driver/FG state.
 - Confirm no automatic upstream app updater remains in Settings.
+- Verify existing first-run theme flow and saved preference wiring, primary red/neutral choices, neutral palette channels, theme-aware library header and adaptive/monochrome controller assets.
 - Native WFG backend/direct-output/source-snapshot and LSFG disabled/live-enable regression cases inherited from Ludashi.
 - Native X11 renderer and frame retirement under address/undefined-behavior sanitizers; critical JNI and controller-wait checks.
 - Compile Android Java/Kotlin/C++, verify APK signature, version, label and bundled ARM64 engines/ImageFS/Proton.

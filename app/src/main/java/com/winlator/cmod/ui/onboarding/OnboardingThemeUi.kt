@@ -13,10 +13,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -25,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.winlator.cmod.ui.theme.WinlatorThemeChoices
@@ -50,13 +53,15 @@ internal fun OnboardingThemeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(0.8f)) {
+                Icon(painterResource(R.drawable.hellion_monochrome), null, Modifier.size(88.dp),
+                    tint = MaterialTheme.colorScheme.primary)
                 Text(
-                    uiStr(R.string.ui_ludashi_appearance),
+                    uiStr(R.string.hellion_appearance_title),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    uiStr(R.string.ui_pick_the_look_you_prefer_you_can_change_it_later_in_settings),
+                    uiStr(R.string.hellion_appearance_hint),
                     modifier = Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -85,20 +90,22 @@ internal fun OnboardingThemeScreen(
     ) {
         Spacer(Modifier.height(8.dp))
         Column(Modifier.widthIn(max = 620.dp)) {
+            Icon(painterResource(R.drawable.hellion_monochrome), null, Modifier.size(76.dp),
+                tint = MaterialTheme.colorScheme.primary)
             Text(
-                uiStr(R.string.ui_ludashi_appearance),
+                uiStr(R.string.hellion_appearance_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                uiStr(R.string.ui_pick_the_look_you_prefer_you_can_change_it_later_in_settings),
+                uiStr(R.string.hellion_appearance_hint),
                 modifier = Modifier.padding(top = 7.dp, bottom = 14.dp),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             WinlatorThemeChoices(
                 selected = current,
-                onSelected = { WinlatorThemeManager.setTheme(context, it) }, compact = true
+                onSelected = { WinlatorThemeManager.setTheme(context, it) }, compact = false
             )
             ThemeNavigationButtons(onBack, onContinue)
         }

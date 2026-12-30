@@ -18,4 +18,13 @@
     <string name="hellion_releases">HELLION releases</string>
     <string name="hellion_releases_hint">Official APKs and release notes on GitHub</string>
     <string name="hellion_open_failed">No application can open this link.</string>
+    <string name="hellion_welcome">Welcome to HELLION</string>
+    <string name="hellion_appearance_title">Choose your side.</string>
+    <string name="hellion_appearance_hint">CRIMSON for the infernal look. OBSIDIAN for clean, neutral black. Preview instantly and change it later in Settings → Appearance.</string>
+    <string name="hellion_theme_crimson">CRIMSON</string>
+    <string name="hellion_theme_obsidian">OBSIDIAN</string>
+    <string name="hellion_theme_midnight">MIDNIGHT OLED</string>
+    <string name="hellion_theme_crimson_description">Infernal red accents on deep charcoal.</string>
+    <string name="hellion_theme_obsidian_description">Neutral black and silver. No red accents.</string>
+    <string name="hellion_theme_midnight_description">Pure black with restrained white accents.</string>
 </resources>

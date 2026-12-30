@@ -46,13 +46,13 @@ internal fun ClassicWinlatorWelcome(
         ) {
             Spacer(Modifier.weight(.62f))
             Image(
-                painterResource(R.drawable.winlator_mark_exact),
-                "Winlator",
+                painterResource(R.drawable.hellion_mark),
+                "HELLION",
                 Modifier.size(146.dp)
             )
             Spacer(Modifier.height(22.dp))
             Text(
-                uiStr(R.string.ui_welcome_to_winlator),
+                uiStr(R.string.hellion_welcome),
                 style = MaterialTheme.typography.displaySmall.copy(fontSize = 28.sp),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,

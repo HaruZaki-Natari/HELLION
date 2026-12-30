@@ -62,6 +62,47 @@ class HellionTests(unittest.TestCase):
             self.assertIn(engine, settings)
         self.assertIn("LosslessScaling.STATUS_OK", settings)
 
+    def test_first_run_reuses_theme_step_and_saved_preference(self):
+        onboarding = (SOURCE / "ui/onboarding/OnboardingThemeUi.kt").read_text()
+        self.assertIn("WinlatorThemeChoices(", onboarding)
+        self.assertIn("WinlatorThemeManager.setTheme(context, it)", onboarding)
+        self.assertIn("hellion_appearance_title", onboarding)
+        host = (SOURCE / "ui/onboarding/OnboardingComposeHost.kt").read_text()
+        self.assertIn("else OnboardingPage.Theme", host)
+        manager = (SOURCE / "ui/theme/WinZTheme.kt").read_text()
+        self.assertIn('.putString(PREF_KEY, theme.id)', manager)
+        self.assertIn('prefs.getString(PREF_KEY,', manager)
+
+    def test_red_and_neutral_themes_are_primary_choices(self):
+        picker = (SOURCE / "ui/theme/WinlatorThemePicker.kt").read_text()
+        choices = picker.split("private val selectableThemes =", 1)[1].split("@Composable", 1)[0]
+        self.assertLess(choices.index("WinlatorThemeType.RED"), choices.index("WinlatorThemeType.BLACK"))
+        for theme in ("BLACK", "AMOLED", "WHITE", "SYSTEM"):
+            self.assertIn("WinlatorThemeType." + theme, choices)
+        manager = (SOURCE / "ui/theme/WinZTheme.kt").read_text()
+        neutral = manager.split("private val BlackColors =", 1)[1].split("private val WhiteColors =", 1)[0]
+        colors = re.findall(r"(?:primary|primaryContainer|background|surface) = Color\(0xFF([0-9A-F]{6})\)", neutral)
+        self.assertGreaterEqual(len(colors), 5)
+        for color in colors:
+            channels = [int(color[index:index + 2], 16) for index in (0, 2, 4)]
+            self.assertLessEqual(max(channels) - min(channels), 10, color)
+
+    def test_library_header_respects_selected_palette(self):
+        chrome = (SOURCE / "hellion/HellionChrome.kt").read_text()
+        header = chrome.split("internal fun HellionLibraryHeader(", 1)[1].split("internal fun HellionTuningCard(", 1)[0]
+        self.assertIn("colors.primaryContainer, colors.surface", header)
+        self.assertNotRegex(header, r"Color\(0x")
+        self.assertIn("R.drawable.hellion_monochrome", header)
+
+    def test_controller_branding_has_themed_and_adaptive_assets(self):
+        for name in ("hellion_mark.xml", "hellion_monochrome.xml"):
+            icon = ET.parse(RESOURCES / "drawable" / name).getroot()
+            self.assertEqual(icon.attrib["{http://schemas.android.com/apk/res/android}viewportWidth"], "256")
+            self.assertGreaterEqual(len(icon), 2)
+        for variant in ("ic_launcher.xml", "ic_launcher_round.xml"):
+            icon = ET.parse(RESOURCES / "mipmap-anydpi-v33" / variant).getroot()
+            self.assertIsNotNone(icon.find("monochrome"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

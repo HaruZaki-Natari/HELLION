@@ -53,10 +53,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
-private val selectableThemes = listOf(WinlatorThemeType.BLACK, WinlatorThemeType.AMOLED,
+private val selectableThemes = listOf(WinlatorThemeType.RED, WinlatorThemeType.BLACK, WinlatorThemeType.AMOLED,
     WinlatorThemeType.WHITE, WinlatorThemeType.SYSTEM)
 
 @Composable
@@ -94,7 +97,11 @@ fun WinlatorThemeChoices(selected: WinlatorThemeType, onSelected: (WinlatorTheme
                                 }
                             }
                             Spacer(Modifier.width(12.dp))
-                            Text(theme.displayName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                            Column(Modifier.weight(1f)) {
+                                Text(theme.displayName, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
+                                Text(theme.description, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                             if (theme == WinlatorThemeType.CUSTOM) Icon(Icons.Outlined.Tune, null, Modifier.size(18.dp))
                             else if (chosen) Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                         }
@@ -121,7 +128,7 @@ fun WinlatorThemeChoices(selected: WinlatorThemeType, onSelected: (WinlatorTheme
     Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                listOf(WinlatorThemeType.BLUE, WinlatorThemeType.RED, WinlatorThemeType.PURPLE).forEach { theme ->
+                listOf(WinlatorThemeType.BLUE, WinlatorThemeType.PURPLE).forEach { theme ->
                     val colors = rememberThemeColors(theme, context, config.uiMode)
                     ThemeSwatch(theme.displayName, colors.primary, selected == theme) { onSelected(theme) }
                 }
@@ -187,13 +194,17 @@ private fun ThemeChoiceCard(theme: WinlatorThemeType, colors: androidx.compose.m
         shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(if (selected) 2.dp else 1.dp,
             if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            AppearancePreview(colors, Modifier.fillMaxWidth().height(88.dp))
+        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            AppearancePreview(colors, Modifier.fillMaxWidth().height(120.dp))
             Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(theme.displayName, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Medium)
                 if (theme == WinlatorThemeType.CUSTOM) Icon(Icons.Outlined.Tune, null, Modifier.size(16.dp))
                 else if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(16.dp))
             }
+            Text(theme.description, Modifier.padding(horizontal = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -202,23 +213,29 @@ private fun ThemeChoiceCard(theme: WinlatorThemeType, colors: androidx.compose.m
 internal fun AppearancePreview(colors: androidx.compose.material3.ColorScheme, modifier: Modifier = Modifier) {
     Surface(modifier, color = colors.background, contentColor = colors.onBackground,
         shape = RoundedCornerShape(9.dp), border = BorderStroke(1.dp, colors.outlineVariant)) {
-        Column(Modifier.padding(7.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(uiStr(R.string.settings), style = MaterialTheme.typography.labelSmall, modifier = Modifier.weight(1f))
-                Icon(Icons.Outlined.Settings, null, Modifier.size(12.dp), tint = colors.onBackground)
+                Icon(painterResource(R.drawable.hellion_monochrome), null, Modifier.size(18.dp), tint = colors.primary)
+                Spacer(Modifier.width(5.dp))
+                Text("HELLION", style = MaterialTheme.typography.labelSmall, color = colors.onBackground,
+                    fontWeight = FontWeight.Bold, letterSpacing = 1.sp, modifier = Modifier.weight(1f))
+                Box(Modifier.size(5.dp).background(colors.primary, CircleShape))
             }
-            Surface(Modifier.fillMaxWidth().weight(1f), color = colors.surface, shape = RoundedCornerShape(5.dp)) {
-                Row(Modifier.padding(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.weight(1f).height(5.dp).background(colors.onSurfaceVariant, RoundedCornerShape(3.dp)))
-                    Spacer(Modifier.width(6.dp))
-                    Box(Modifier.size(22.dp, 11.dp).background(colors.primary, CircleShape).padding(2.dp)) {
-                        Box(Modifier.align(Alignment.CenterEnd).size(7.dp).background(colors.onPrimary, CircleShape))
+            Box(Modifier.fillMaxWidth().weight(1f).clip(RoundedCornerShape(7.dp))
+                .background(Brush.horizontalGradient(listOf(colors.primaryContainer, colors.surface)))) {
+                Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Box(Modifier.width(35.dp).height(4.dp).background(colors.primary, CircleShape))
+                        Box(Modifier.width(48.dp).height(5.dp).background(colors.onSurface, CircleShape))
+                        Box(Modifier.width(28.dp).height(3.dp).background(colors.onSurfaceVariant, CircleShape))
                     }
+                    Icon(painterResource(R.drawable.hellion_monochrome), null, Modifier.size(38.dp), tint = colors.primary)
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Home, null, Modifier.size(12.dp), tint = colors.onBackground)
-                Box(Modifier.width(30.dp).height(9.dp).background(colors.primary, RoundedCornerShape(4.dp)))
+                Icon(Icons.Outlined.Home, null, Modifier.size(13.dp), tint = colors.primary)
+                Box(Modifier.width(30.dp).height(3.dp).background(colors.outline, CircleShape))
+                Icon(Icons.Outlined.Settings, null, Modifier.size(13.dp), tint = colors.onSurfaceVariant)
             }
         }
     }

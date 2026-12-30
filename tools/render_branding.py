@@ -46,7 +46,10 @@ def main():
     mark = Image.new("RGBA", (SIZE, SIZE))
     drawing = ImageDraw.Draw(mark)
     vector = ET.parse(ROOT / "app/src/main/res/drawable/hellion_mark.xml").getroot()
+    svg_paths = []
     for path in vector:
+        svg_paths.append('<path fill="' + path.attrib[ANDROID + "fillColor"]
+                         + '" d="' + path.attrib[ANDROID + "pathData"] + '"/>')
         for polygon in polygons(path.attrib[ANDROID + "pathData"]):
             drawing.polygon([(round(horizontal * SCALE), round(vertical * SCALE))
                              for horizontal, vertical in polygon], fill=path.attrib[ANDROID + "fillColor"])
@@ -63,6 +66,12 @@ def main():
     backdrop.alpha_composite(mark)
     icon = backdrop.resize((1024, 1024), Image.Resampling.LANCZOS)
     icon.save(directory / "hellion-icon.png", optimize=True)
+    (directory / "hellion-icon.svg").write_text(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 256 256">'
+        '<defs><linearGradient id="red" x2="0" y2="1">'
+        '<stop stop-color="#ff4249"/><stop offset="1" stop-color="#8f0a2b"/>'
+        '</linearGradient></defs><rect width="256" height="256" rx="57" fill="url(#red)"/>'
+        + ''.join(svg_paths) + '</svg>\n')
     mark.resize((1024, 1024), Image.Resampling.LANCZOS).save(directory / "hellion-mark.png", optimize=True)
     for density, pixels in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144), ("xxxhdpi", 192)):
         resources = ROOT / ("app/src/main/res/mipmap-" + density)
